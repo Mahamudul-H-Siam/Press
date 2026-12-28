@@ -1,16 +1,28 @@
-# React + Vite
+# Press
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A tender platform for printing companies in Bangladesh. (In development)
 
-Currently, two official plugins are available:
+## Problem
+Many printing companies do not find work directly. They depend on
+tenders or third-party middlemen.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Goal
+Help printing companies find tenders and bid for work directly.
 
-## React Compiler
+## Current Status
+Front-end prototype using sample data.
+- Tender list and tender details pages
+- Buyer, supplier and admin dashboards
+- AI tender assistant (demo only, not connected to a real AI yet)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech Stack
+React, Vite, Tailwind CSS, React Router, Recharts
 
-## Expanding the Oxlint configuration
+## Run Locally
+```bash
+npm install
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Planned
+Backend, database, real login and a real AI assistant
