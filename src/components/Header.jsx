@@ -18,8 +18,8 @@ export function Logo() {
 function LangSwitch() {
   const { lang, setLang } = useLang();
   return (
-    <div role="group" aria-label="ভাষা / Language" className="flex rounded-pill bg-ink-2 p-1">
-      {[['bn', 'বাংলা'], ['en', 'English']].map(([k, label]) => (
+    <div role="group" aria-label="Language / ভাষা" className="flex rounded-pill bg-ink-2 p-1">
+      {[['en', 'English'], ['bn', 'বাংলা']].map(([k, label]) => (
         <button key={k} type="button" lang={k} aria-pressed={lang === k} onClick={() => setLang(k)}
           className={`min-h-9 rounded-pill px-3 text-sm font-bold whitespace-nowrap ${lang === k ? 'bg-accent-2 text-ink' : 'text-paper hover:text-accent-2'}`}>
           {label}
