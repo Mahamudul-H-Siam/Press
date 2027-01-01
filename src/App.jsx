@@ -19,6 +19,8 @@ import Admin from './pages/Admin';
 
 // একটা ফাইলের প্রিভিউতে URL বদলানো যায় না, তাই সেখানে মেমরি রাউটার।
 const Router = import.meta.env.MODE === 'preview-file' ? MemoryRouter : BrowserRouter;
+// GitHub Pages-এ সাইট থাকে /Press/ এর নিচে, তাই শুরুর পথটা বিল্ড থেকে আসে।
+const basename = import.meta.env.MODE === 'preview-file' ? undefined : import.meta.env.BASE_URL;
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -41,7 +43,7 @@ export default function App() {
   return (
     <LangProvider>
     <StoreProvider>
-      <Router>
+      <Router basename={basename}>
         <ScrollTop />
         <Toaster
           position="bottom-center"
