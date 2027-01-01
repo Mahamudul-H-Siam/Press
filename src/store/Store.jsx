@@ -3,7 +3,7 @@ import { seed, MY_PRESS, BUYER, pressOf } from '../data/seed';
 import { daysLeft } from '../lib/format';
 
 // ব্যাকএন্ড আসার আগে পর্যন্ত সব অবস্থা ব্রাউজারেই থাকে।
-const KEY = 'press-demo-v1';
+const KEY = 'press-demo-v2';
 const MAX_AGE = 3 * 86400000; // পুরোনো ডেমো ডেটার টেন্ডারের সময় শেষ হয়ে যায়, তাই নতুন করে শুরু হয়
 
 const load = () => {
@@ -64,7 +64,7 @@ export function StoreProvider({ children }) {
       requestUpgrade: () =>
         patch((o) => ({
           queue: [
-            { id: 'upgrade', name: me.name, kind: 'প্রিমিয়াম ধাপের আবেদন', license: 'নমুনা-২২৮', doc: 'মেশিনের তালিকা ও আগের কাজ', place: me.place, status: 'wait' },
+            { id: 'upgrade', name: me.name, kind: { bn: 'প্রিমিয়াম ধাপের আবেদন', en: 'Premium level request' }, license: { bn: 'নমুনা-২২৮', en: 'SAMPLE-228' }, doc: { bn: 'মেশিনের তালিকা ও আগের কাজ', en: 'Machine list and past jobs' }, place: me.place, status: 'wait' },
             ...o.queue.filter((x) => x.id !== 'upgrade'),
           ],
         })),

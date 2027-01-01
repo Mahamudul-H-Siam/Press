@@ -1,28 +1,34 @@
 import { Link, useNavigate } from 'react-router-dom';
 import AuthShell from '../components/AuthShell';
-import { ROLES } from '../components/Header';
+import { BUYER, MY_PRESS, pressOf } from '../data/seed';
+import { ROLES } from '../data/roles';
+import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 
 const WHO = {
-  buyer: ['মেঘমালা ফুডস', 'টেন্ডার দিন, দর মেলান, কাজ দিন'],
-  press: ['তিনরঙা অফসেট', 'কাজ খুঁজুন, দর দিন, ফল দেখুন'],
-  admin: ['যাচাই দল', 'নতুন প্রেস আর কোম্পানি যাচাই করুন'],
+  buyer: [BUYER.name, { bn: 'টেন্ডার দিন, দর মেলান, কাজ দিন', en: 'Post tenders, compare bids, give the job' }],
+  press: [pressOf(MY_PRESS).name, { bn: 'কাজ খুঁজুন, দর দিন, ফল দেখুন', en: 'Find jobs, send bids, see the result' }],
+  admin: [{ bn: 'যাচাই দল', en: 'Checking team' }, { bn: 'নতুন প্রেস আর কোম্পানি যাচাই করুন', en: 'Check new presses and companies' }],
 };
 
 export default function Login() {
   const { setRole } = useStore();
+  const { tx, L } = useLang();
   const go = useNavigate();
   return (
-    <AuthShell title="কোন দিক থেকে দেখবেন?">
-      <p className="mt-2">ডেমোতে পাসওয়ার্ড লাগে না। একটা নমুনা অ্যাকাউন্ট বেছে নিন।</p>
-      <div className="mt-6 space-y-3">
+    <AuthShell title={tx('কোন দিক থেকে দেখবেন?', 'Which side are you on?')} lead={tx('ডেমোতে পাসওয়ার্ড লাগে না। একটা নমুনা অ্যাকাউন্ট বেছে নিন।', 'The demo needs no password. Pick a sample account.')}>
+      <ul>
         {Object.entries(WHO).map(([k, [name, what]]) => (
-          <button key={k} onClick={() => { setRole(k); go(ROLES[k].home); }} className="flex w-full items-center justify-between gap-4 rounded-md border-2 border-ink p-4 text-left transition-colors hover:bg-yellow">
-            <span><span className="block font-display text-[22px] leading-tight font-bold">{ROLES[k].label}: {name}</span><span>{what}</span></span>
-          </button>
+          <li key={k} className="border-b-2 border-dashed border-rule">
+            <button type="button" onClick={() => { setRole(k); go(ROLES[k].home); }} className="w-full rounded-card px-4 py-5 text-left hover:bg-accent-2">
+              <span className="display block text-title">{L(ROLES[k].label)}</span>
+              <span className="mt-1 block font-bold">{L(name)}</span>
+              <span className="block">{L(what)}</span>
+            </button>
+          </li>
         ))}
-      </div>
-      <p className="mt-6">নতুন হলে <Link to="/register" className="font-semibold text-blue underline underline-offset-4">নিবন্ধন করুন</Link></p>
+      </ul>
+      <p className="mt-6 px-4">{tx('নতুন হলে', 'New here?')} <Link to="/register" className="link">{tx('নিবন্ধন করুন', 'Register')}</Link></p>
     </AuthShell>
   );
 }

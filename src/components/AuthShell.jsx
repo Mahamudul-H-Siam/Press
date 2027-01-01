@@ -1,15 +1,13 @@
-import PressMachine from '../art/PressMachine';
-
-export default function AuthShell({ title, children }) {
+export default function AuthShell({ title, lead, children }) {
   return (
-    <div className="relative overflow-hidden bg-pink">
-      <div className="wrap py-10 pb-[210px] sm:py-14 sm:pb-[300px]">
-        <div className="relative z-10 mx-auto max-w-[560px] rounded-sheet bg-white p-6 sm:p-9">
-          <h1 className="text-[34px] sm:text-[40px]">{title}</h1>
-          {children}
+    <div className="bg-accent">
+      <div className="wrap gap-section-s grid items-start gap-10 lg:grid-cols-[5fr_7fr] lg:gap-16">
+        <div className="text-accent-ink">
+          <h1 className="text-display-s">{title}</h1>
+          <p className="lead mt-4">{lead}</p>
         </div>
+        <div className="fill fill-white p-5 sm:p-9">{children}</div>
       </div>
-      <PressMachine className="absolute inset-x-0 bottom-0 h-[190px] w-full sm:h-[280px]" />
     </div>
   );
 }

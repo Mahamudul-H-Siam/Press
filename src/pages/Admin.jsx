@@ -1,31 +1,41 @@
 import toast from 'react-hot-toast';
 import { PageHead } from '../components/Bits';
+import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
-import { bn } from '../lib/format';
 
 export default function Admin() {
   const { queue, decide } = useStore();
+  const { tx, L, n } = useLang();
   const wait = queue.filter((q) => q.status === 'wait').length;
-  const act = (q, status) => { decide(q.id, status); toast(status === 'ok' ? `${q.name} অনুমোদন পেয়েছে` : `${q.name} ফেরত গেছে`); };
+  const act = (q, status) => {
+    decide(q.id, status);
+    toast(status === 'ok' ? tx(`${L(q.name)} অনুমোদন পেয়েছে`, `${L(q.name)} is approved`) : tx(`${L(q.name)} ফেরত গেছে`, `${L(q.name)} was sent back`));
+  };
   return (
-    <>
-      <PageHead title="যাচাইয়ের তালিকা" bg="bg-yellow">{wait ? `${bn(wait)}টা আবেদন অপেক্ষায় আছে।` : 'সব আবেদন দেখা শেষ।'}</PageHead>
-      <div className="wrap py-10">
-        <ul className="sheet divide-y divide-line">
-          {queue.map((q) => (
-            <li key={q.id} className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div>
-                <p className="font-display text-[22px] leading-tight font-bold">{q.name}</p>
-                <p>{q.kind}, {q.place}</p>
-                <p className="text-[15px] text-soft">{q.doc}, লাইসেন্স {q.license}</p>
-              </div>
+    <div className="app">
+      <PageHead title={tx('যাচাইয়ের তালিকা', 'Waiting to be checked')}>{wait ? tx(`${n(wait)}টা আবেদন অপেক্ষায় আছে।`, `${wait} request${wait === 1 ? ' is' : 's are'} waiting.`) : tx('সব আবেদন দেখা শেষ।', 'Every request has been handled.')}</PageHead>
+      <ul className="wrap py-6">
+        {queue.map((q) => (
+          <li key={q.id} className="grid items-center gap-x-8 gap-y-3 border-b border-rule py-6 md:grid-cols-[4fr_4fr_minmax(290px,auto)]">
+            <div>
+              <h2>{L(q.name)}</h2>
+              <p>{L(q.place)}</p>
+            </div>
+            <div>
+              <p className="font-bold">{L(q.kind)}</p>
+              <p className="text-sm text-muted">{L(q.doc)}, {L(q.license)}</p>
+            </div>
+            <div className="flex gap-2 md:justify-end">
               {q.status === 'wait' ? (
-                <div className="flex gap-2"><button className="btn btn-sm btn-line" onClick={() => act(q, 'no')}>ফেরত দিন</button><button className="btn btn-sm" onClick={() => act(q, 'ok')}>অনুমোদন দিন</button></div>
-              ) : <span className={`tag ${q.status === 'ok' ? 'bg-blue text-white' : 'bg-[#e6e6ef]'}`}>{q.status === 'ok' ? 'অনুমোদিত' : 'ফেরত গেছে'}</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </>
+                <>
+                  <button type="button" className="btn btn-sm" onClick={() => act(q, 'no')}>{tx('ফেরত দিন', 'Send back')}</button>
+                  <button type="button" className="btn btn-sm btn-solid" onClick={() => act(q, 'ok')}>{tx('অনুমোদন দিন', 'Approve')}</button>
+                </>
+              ) : <span className={`tag ${q.status === 'ok' ? 'bg-accent-2' : 'bg-ink text-paper'}`}>{q.status === 'ok' ? tx('অনুমোদিত', 'Approved') : tx('ফেরত গেছে', 'Sent back')}</span>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

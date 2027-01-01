@@ -1,94 +1,78 @@
 // ডেমোর নমুনা ডেটা। সব কোম্পানি আর প্রেসের নাম কাল্পনিক।
 import { inDays } from '../lib/format';
 
-export const JOB_TYPES = [
-  { id: 'carton', label: 'প্যাকেট ও কার্টন', bg: 'bg-pink' },
-  { id: 'book', label: 'বই ও খাতা', bg: 'bg-sky' },
-  { id: 'calendar', label: 'ক্যালেন্ডার ও ডায়েরি', bg: 'bg-yellow' },
-  { id: 'leaflet', label: 'লিফলেট ও ব্রোশিওর', bg: 'bg-sky' },
-  { id: 'cheque', label: 'চেকবই ও সিকিউরিটি', bg: 'bg-yellow' },
-  { id: 'label', label: 'লেবেল ও ট্যাগ', bg: 'bg-pink' },
-  { id: 'stationery', label: 'প্যাড ও অফিস স্টেশনারি', bg: 'bg-sky' },
-  { id: 'banner', label: 'ব্যানার ও সাইনেজ', bg: 'bg-yellow' },
-  { id: 'bag', label: 'শপিং ব্যাগ', bg: 'bg-pink' },
-];
-export const typeOf = (id) => JOB_TYPES.find((t) => t.id === id) ?? JOB_TYPES[0];
-
-export const PLACES = ['ঢাকা', 'গাজীপুর', 'নারায়ণগঞ্জ', 'চট্টগ্রাম', 'সিলেট', 'রাজশাহী', 'খুলনা', 'বরিশাল', 'রংপুর', 'ময়মনসিংহ', 'কুমিল্লা'];
-export const PAPERS = ['৭০ GSM অফসেট', '৮০ GSM অফসেট', '১৩০ GSM আর্ট পেপার', '১৫০ GSM আর্ট পেপার', '২৫০ GSM আর্ট কার্ড', '৩০০ GSM আর্ট কার্ড', '৩০০ GSM ডুপ্লেক্স বোর্ড', '১৭০ GSM ক্রাফট', '৯০ GSM সিকিউরিটি পেপার', 'পিভিসি ফ্লেক্স'];
-export const COLORS = ['১ রঙ, এক পিঠ', '১ রঙ, দুই পিঠ', '২ রঙ, এক পিঠ', '২ রঙ, দুই পিঠ', '৪ রঙ, এক পিঠ', '৪ রঙ, দুই পিঠ'];
-export const FINISHES = ['ডাই কাট', 'পেস্টিং', 'ম্যাট ল্যামিনেশন', 'গ্লস ল্যামিনেশন', 'স্পট ইউভি', 'ফয়েল', 'পারফেক্ট বাইন্ডিং', 'ওয়্যার-ও বাইন্ডিং', 'ভাঁজ', 'সুতা সেলাই', 'হার্ডকভার বাঁধাই', 'প্যাড বাঁধাই', 'আইলেট', 'হাতল লাগানো'];
-
-export const PROOFS = ['ছাপা স্যাম্পল', 'হাতে বানানো ডামি', 'ডিজিটাল কালার প্রুফ'];
+const p = (bn, en) => ({ bn, en });
 
 // কাজের বাজেট অনুযায়ী প্রেসের তিন ধাপ। বড় ধাপের প্রেস ছোট ধাপের কাজেও দর দিতে পারে।
 export const TIERS = [
   {
-    level: 1, name: 'সাধারণ প্রেস', range: '১০ লাখ টাকা পর্যন্ত', fee: 0,
-    jobs: 'লিফলেট, ব্যানার, ফেস্টুন, প্যাড, ট্যাগ, ছোট প্যাকেট',
-    who: 'নিবন্ধিত সব প্রেসের জন্য খোলা',
-    gets: ['১০ লাখ পর্যন্ত সব কাজে দর দেওয়া', 'প্রেসের নিজের প্রোফাইল', 'নতুন কাজের ইমেইল খবর'],
+    level: 1, fill: 'white', fee: 0, name: p('সাধারণ প্রেস', 'General press'), range: p('১০ লাখ টাকা পর্যন্ত', 'Up to ৳10 lakh'), cap: p('১০ লাখ', '10 lakh'),
+    jobs: p('লিফলেট, ব্যানার, ফেস্টুন, প্যাড, ট্যাগ, ছোট প্যাকেট', 'Leaflets, banners, festoons, pads, tags, small boxes'),
+    who: p('নিবন্ধিত সব প্রেসের জন্য খোলা', 'Open to every registered press'),
+    gets: [p('১০ লাখ পর্যন্ত সব কাজে দর দেওয়া', 'Bid on every job up to ৳10 lakh'), p('প্রেসের নিজের প্রোফাইল', 'Your own press profile'), p('নতুন কাজের ইমেইল খবর', 'Email when new jobs arrive')],
   },
   {
-    level: 2, name: 'মাঝারি অফসেট প্রেস', range: '১০ থেকে ৫০ লাখ টাকা', fee: 4999,
-    jobs: 'খাতা, ক্যালেন্ডার, ডায়েরি, বার্ষিক প্রতিবেদন, বড় প্যাকেজিং',
-    who: 'অফসেট আর বাঁধাইয়ের মেশিন যাচাইয়ের পর',
-    gets: ['৫০ লাখ পর্যন্ত সব কাজে দর দেওয়া', 'যাচাই করা অফসেট প্রেসের ব্যাজ', 'কাজের সাথে মেশিন মেলানোর সুবিধা', 'নতুন কাজের খবর আগে পাওয়া'],
+    level: 2, fill: 'lime', fee: 4999, name: p('মাঝারি অফসেট প্রেস', 'Mid-size offset press'), range: p('১০ থেকে ৫০ লাখ টাকা', '৳10 to 50 lakh'), cap: p('৫০ লাখ', '50 lakh'),
+    jobs: p('খাতা, ক্যালেন্ডার, ডায়েরি, বার্ষিক প্রতিবেদন, বড় প্যাকেজিং', 'Notebooks, calendars, diaries, annual reports, large packaging'),
+    who: p('অফসেট আর বাঁধাইয়ের মেশিন যাচাইয়ের পর', 'After your offset and binding machines are checked'),
+    gets: [p('৫০ লাখ পর্যন্ত সব কাজে দর দেওয়া', 'Bid on every job up to ৳50 lakh'), p('যাচাই করা অফসেট প্রেসের ব্যাজ', 'Verified offset press badge'), p('কাজের সাথে মেশিন মেলানোর সুবিধা', 'Jobs matched to your machines'), p('নতুন কাজের খবর আগে পাওয়া', 'Hear about new jobs first')],
   },
   {
-    level: 3, name: 'প্রিমিয়াম প্রেস', range: '৫০ লাখ টাকার উপরে', fee: 14999,
-    jobs: 'ব্যাংকের চেকবই, পরীক্ষার উত্তরপত্র, পাঠ্যবই',
-    who: 'মেশিন, আগের বড় কাজ আর নিরাপত্তা যাচাইয়ের পর',
-    gets: ['কোটি টাকার কাজসহ সব টেন্ডারে দর দেওয়া', 'প্রিমিয়াম প্রেসের ব্যাজ', 'কারখানা আর মেশিন পরিদর্শনের সনদ', 'কাজ সামলাতে আলাদা একজন সহকারী'],
+    level: 3, fill: 'pink', fee: 14999, name: p('প্রিমিয়াম প্রেস', 'Premium press'), range: p('৫০ লাখ টাকার উপরে', 'Over ৳50 lakh'), cap: p('কোটি টাকা', '1 crore up'),
+    jobs: p('ব্যাংকের চেকবই, পরীক্ষার উত্তরপত্র, পাঠ্যবই', 'Bank cheque books, exam answer sheets, textbooks'),
+    who: p('মেশিন, আগের বড় কাজ আর নিরাপত্তা যাচাইয়ের পর', 'After your machines, past large jobs and security are checked'),
+    gets: [p('কোটি টাকার কাজসহ সব টেন্ডারে দর দেওয়া', 'Bid on every tender, crore-size jobs included'), p('প্রিমিয়াম প্রেসের ব্যাজ', 'Premium press badge'), p('কারখানা আর মেশিন পরিদর্শনের সনদ', 'Factory and machine inspection certificate'), p('কাজ সামলাতে আলাদা একজন সহকারী', 'One person assigned to help you')],
   },
 ];
 export const tierFor = (max) => (max > 5000000 ? 3 : max > 1000000 ? 2 : 1);
 
-export const BUYER = { id: 'meghmala', name: 'মেঘমালা ফুডস', person: 'ক্রয় বিভাগ' };
+export const BUYER = { id: 'meghmala', name: p('মেঘমালা ফুডস', 'Meghmala Foods') };
 export const MY_PRESS = 'tinronga';
 
 export const PRESSES = [
   {
-    id: 'tinronga', name: 'তিনরঙা অফসেট', place: 'ফকিরাপুল, ঢাকা', tier: 2, jobs: 46, since: 2009,
-    machine: '৪ রঙের শিটফেড অফসেট', machines: ['৪ রঙের শিটফেড অফসেট, ২৮ × ৪০ ইঞ্চি', 'অটোমেটিক ডাই কাটিং', 'ল্যামিনেশন ও স্পট ইউভি', 'ভাঁজ ও ওয়্যার-ও বাইন্ডিং'],
+    id: 'tinronga', name: p('তিনরঙা অফসেট', 'Tinronga Offset'), place: p('ফকিরাপুল, ঢাকা', 'Fakirapool, Dhaka'), tier: 2, jobs: 46, since: 2009,
+    machine: p('৪ রঙের শিটফেড অফসেট', '4-colour sheetfed offset'),
+    machines: [p('৪ রঙের শিটফেড অফসেট, ২৮ × ৪০ ইঞ্চি', '4-colour sheetfed offset, 28 × 40 inch'), p('অটোমেটিক ডাই কাটিং', 'Automatic die cutter'), p('ল্যামিনেশন ও স্পট ইউভি', 'Lamination and spot UV'), p('ভাঁজ ও ওয়্যার-ও বাইন্ডিং', 'Folding and Wire-O binding')],
     types: ['carton', 'leaflet', 'label', 'calendar', 'bag'],
-    finishes: ['ডাই কাট', 'পেস্টিং', 'ম্যাট ল্যামিনেশন', 'গ্লস ল্যামিনেশন', 'স্পট ইউভি', 'ভাঁজ', 'ওয়্যার-ও বাইন্ডিং', 'হাতল লাগানো'],
+    finishes: ['diecut', 'paste', 'matt', 'gloss', 'uv', 'fold', 'wireo', 'handle'],
   },
-  { id: 'purbali', name: 'পূবালি হাওয়া প্রিন্টার্স', place: 'আরামবাগ, ঢাকা', tier: 2, jobs: 38, machine: '৪ রঙের অফসেট, কেস বাইন্ডার' },
-  { id: 'dhansiri', name: 'ধানসিড়ি প্যাকেজিং', place: 'টঙ্গী, গাজীপুর', tier: 3, jobs: 71, machine: '৫ রঙের অফসেট, ফোল্ডার-গ্লুয়ার' },
-  { id: 'shital', name: 'শীতল প্রিন্ট অ্যান্ড প্যাক', place: 'সদর, নারায়ণগঞ্জ', tier: 2, jobs: 17, machine: '২ রঙের অফসেট, ডাই কাটার' },
-  { id: 'nobanno', name: 'নবান্ন মুদ্রণ', place: 'বাংলাবাজার, ঢাকা', tier: 1, jobs: 9, machine: '১ রঙের অফসেট' },
-  { id: 'harf', name: 'হরফ অ্যান্ড কালার', place: 'আন্দরকিল্লা, চট্টগ্রাম', tier: 3, jobs: 104, machine: 'ওয়েব অফসেট, সুতা সেলাই লাইন' },
+  { id: 'purbali', name: p('পূবালি হাওয়া প্রিন্টার্স', 'Purbali Hawa Printers'), place: p('আরামবাগ, ঢাকা', 'Arambagh, Dhaka'), tier: 2, jobs: 38, machine: p('৪ রঙের অফসেট, কেস বাইন্ডার', '4-colour offset, case binder') },
+  { id: 'dhansiri', name: p('ধানসিড়ি প্যাকেজিং', 'Dhansiri Packaging'), place: p('টঙ্গী, গাজীপুর', 'Tongi, Gazipur'), tier: 3, jobs: 71, machine: p('৫ রঙের অফসেট, ফোল্ডার-গ্লুয়ার', '5-colour offset, folder-gluer') },
+  { id: 'shital', name: p('শীতল প্রিন্ট অ্যান্ড প্যাক', 'Shital Print and Pack'), place: p('সদর, নারায়ণগঞ্জ', 'Sadar, Narayanganj'), tier: 2, jobs: 17, machine: p('২ রঙের অফসেট, ডাই কাটার', '2-colour offset, die cutter') },
+  { id: 'nobanno', name: p('নবান্ন মুদ্রণ', 'Nobanno Mudron'), place: p('বাংলাবাজার, ঢাকা', 'Banglabazar, Dhaka'), tier: 1, jobs: 9, machine: p('১ রঙের অফসেট', '1-colour offset') },
+  { id: 'harf', name: p('হরফ অ্যান্ড কালার', 'Horof and Colour'), place: p('আন্দরকিল্লা, চট্টগ্রাম', 'Anderkilla, Chattogram'), tier: 3, jobs: 104, machine: p('ওয়েব অফসেট, সুতা সেলাই লাইন', 'Web offset, thread sewing line') },
 ];
-export const pressOf = (id) => PRESSES.find((p) => p.id === id);
+export const pressOf = (id) => PRESSES.find((x) => x.id === id);
 
 const t = (id, type, title, buyer, place, qty, unit, size, paper, colors, finishes, proof, min, max, days, note, extra = {}) => ({
   id, type, title, buyer, place, qty, unit, size, paper, colors, finishes, proof, min, max, deadline: inDays(days), note, verified: true, status: 'open', ...extra,
 });
 
+const telecom = p('দূরালাপ টেলিকম', 'Duralap Telecom');
 const tenders = [
-  t('PR-101', 'carton', 'বিস্কুটের প্যাকেট, ২ লাখ পিস', 'মেঘমালা ফুডস', 'গাজীপুর', 200000, 'পিস', '১৮ × ১২ × ৫ সেমি', '৩০০ GSM ডুপ্লেক্স বোর্ড', '৪ রঙ, এক পিঠ', ['ডাই কাট', 'পেস্টিং', 'গ্লস ল্যামিনেশন'], 'ছাপা স্যাম্পল', 1100000, 1400000, 6,
-    'খাবারের প্যাকেট, তাই কালি ফুড-সেফ হতে হবে। চার ধাপে ডেলিভারি, প্রতি ধাপে ৫০ হাজার।', { buyerId: 'meghmala' }),
-  t('PR-102', 'book', 'পাঠ্যবই, ২৮০ পাতা, দেড় লাখ কপি', 'আলোকধারা বিশ্ববিদ্যালয়', 'ঢাকা', 150000, 'কপি', '৭.২৫ × ৯.৫ ইঞ্চি', '৭০ GSM অফসেট', '২ রঙ, দুই পিঠ', ['সুতা সেলাই', 'গ্লস ল্যামিনেশন'], 'হাতে বানানো ডামি', 8000000, 9000000, 14,
-    'কভার ২৩০ GSM আর্ট কার্ড, চার রঙ। দিনে অন্তত ২০ হাজার বই ছাপার ক্ষমতা থাকতে হবে। প্রথম চালানে কাগজের GSM মাপা হবে।'),
-  t('PR-103', 'cheque', 'MICR চেকবই, ৩ লাখ বই', 'নদীপথ ব্যাংক', 'ঢাকা', 300000, 'বই', '৮.৫ × ৩.৫ ইঞ্চি', '৯০ GSM সিকিউরিটি পেপার', '৪ রঙ, দুই পিঠ', ['প্যাড বাঁধাই'], 'ছাপা স্যাম্পল', 10000000, 11500000, 18,
-    'জলছাপ কাগজ, ইউভি কালি আর ক্রমিক নম্বর লাগবে। সিকিউরিটি প্রিন্টিংয়ের অনুমোদন আর সিসিটিভি থাকা গুদাম বাধ্যতামূলক।'),
-  t('PR-104', 'book', 'হার্ডকভার খাতা, ৮০ হাজার', 'বুননঘর টেক্সটাইল কলেজ', 'ঢাকা', 80000, 'পিস', '৭ × ৯.৫ ইঞ্চি', '৮০ GSM অফসেট', '১ রঙ, দুই পিঠ', ['হার্ডকভার বাঁধাই', 'ম্যাট ল্যামিনেশন', 'স্পট ইউভি'], 'হাতে বানানো ডামি', 2000000, 2400000, 11,
-    'ভেতরে ২০০ দাগটানা পাতা। কভার ২ মিমি বোর্ডের উপর ১২০ GSM আর্ট পেপার, চার রঙ।'),
-  t('PR-105', 'label', 'পোশাকের হ্যাং ট্যাগ, ৫ লাখ', 'সুতোঘর ফ্যাশন', 'নারায়ণগঞ্জ', 500000, 'পিস', '৫ × ৯ সেমি', '৩০০ GSM আর্ট কার্ড', '৪ রঙ, দুই পিঠ', ['ডাই কাট', 'স্পট ইউভি'], 'ছাপা স্যাম্পল', 700000, 900000, 4,
-    'আটটা ডিজাইন, প্রতিটার পরিমাণ আলাদা। বারকোড স্ক্যান হয় কি না যাচাই করে দিতে হবে।'),
-  t('PR-106', 'leaflet', 'নতুন প্যাকেজের লিফলেট, ৪ লাখ', 'দূরালাপ টেলিকম', 'চট্টগ্রাম', 400000, 'পিস', 'A5', '১৫০ GSM আর্ট পেপার', '৪ রঙ, দুই পিঠ', ['গ্লস ল্যামিনেশন'], 'ডিজিটাল কালার প্রুফ', 1200000, 1500000, 3,
-    '৫০০ পিসের বান্ডিল করে সারা দেশের ডিপোতে পাঠাতে হবে।'),
-  t('PR-107', 'calendar', 'ডেস্ক ক্যালেন্ডার, ২৫ হাজার', 'সবুজপাতা চা', 'সিলেট', 25000, 'পিস', '৯ × ৬.৫ ইঞ্চি', '২৫০ GSM আর্ট কার্ড', '৪ রঙ, দুই পিঠ', ['ওয়্যার-ও বাইন্ডিং', 'ম্যাট ল্যামিনেশন'], 'ছাপা স্যাম্পল', 1800000, 2200000, 9,
-    'নিচে ২ মিমি বোর্ডের স্ট্যান্ড। পাঁচটা শহরে আলাদা করে পাঠাতে হবে।'),
-  t('PR-108', 'stationery', 'প্রেসক্রিপশন প্যাড, ৪ হাজার', 'সেবালয় হাসপাতাল', 'খুলনা', 4000, 'প্যাড', 'A5, ১০০ পাতা', '৮০ GSM অফসেট', '২ রঙ, এক পিঠ', ['প্যাড বাঁধাই'], 'ডিজিটাল কালার প্রুফ', 300000, 400000, 12,
-    'তিরিশজন ডাক্তারের আলাদা নাম। প্রতি তিন মাসে আবার একই কাজ আসবে।', { verified: false }),
-  t('PR-109', 'bag', 'মেলার শপিং ব্যাগ, ৩০ হাজার', 'মেঘমালা ফুডস', 'ঢাকা', 30000, 'পিস', '১২ × ১৬ × ৪ ইঞ্চি', '১৭০ GSM ক্রাফট', '২ রঙ, এক পিঠ', ['পেস্টিং', 'হাতল লাগানো'], 'হাতে বানানো ডামি', 650000, 800000, 16,
-    'সুতার হাতল। ব্যাগে অন্তত তিন কেজি ওজন নিতে হবে।', { buyerId: 'meghmala' }),
-  t('PR-110', 'banner', 'শোরুমের ব্যানার, ৬০০ পিস', 'দূরালাপ টেলিকম', 'কুমিল্লা', 600, 'পিস', '৮ × ৪ ফুট', 'পিভিসি ফ্লেক্স', '৪ রঙ, এক পিঠ', ['আইলেট'], 'ডিজিটাল কালার প্রুফ', 450000, 600000, 7,
-    '৬০টা শোরুমে যাবে। রোদে রঙ টিকতে হবে কমপক্ষে ছয় মাস।'),
-  t('PR-111', 'carton', 'সিরাপের বক্স, ৬০ হাজার', 'নিরাময় ফার্মা', 'গাজীপুর', 60000, 'পিস', '৪ × ৪ × ৮ ইঞ্চি', '৩০০ GSM ডুপ্লেক্স বোর্ড', '৪ রঙ, এক পিঠ', ['ডাই কাট', 'পেস্টিং'], 'হাতে বানানো ডামি', 700000, 800000, 8,
-    'ভেতরে ই-ফ্লুট লাইনার বসবে। জলভিত্তিক ভার্নিশ দিতে হবে।', { art: 'syrup' }),
+  t('PR-101', 'carton', p('বিস্কুটের প্যাকেট', 'Biscuit boxes'), BUYER.name, 'gazipur', 200000, 'piece', p('১৮ × ১২ × ৫ সেমি', '18 × 12 × 5 cm'), 'duplex300', '4/0', ['diecut', 'paste', 'gloss'], 'print', 1100000, 1400000, 6,
+    p('খাবারের প্যাকেট, তাই কালি ফুড-সেফ হতে হবে। চার ধাপে ডেলিভারি, প্রতি ধাপে ৫০ হাজার।', 'This is food packaging, so the ink must be food-safe. Deliver in four lots of 50,000.'), { buyerId: 'meghmala' }),
+  t('PR-102', 'book', p('পাঠ্যবই, ২৮০ পাতা', 'Textbook, 280 pages'), p('আলোকধারা বিশ্ববিদ্যালয়', 'Alokdhara University'), 'dhaka', 150000, 'copy', p('৭.২৫ × ৯.৫ ইঞ্চি', '7.25 × 9.5 inch'), 'offset70', '2/2', ['sewn', 'gloss'], 'dummy', 8000000, 9000000, 14,
+    p('কভার ২৩০ GSM আর্ট কার্ড, চার রঙ। দিনে অন্তত ২০ হাজার বই ছাপার ক্ষমতা থাকতে হবে। প্রথম চালানে কাগজের GSM মাপা হবে।', 'Cover on 230 GSM art card, four colours. You need capacity for at least 20,000 books a day. Paper GSM is measured on the first delivery.')),
+  t('PR-103', 'cheque', p('MICR চেকবই', 'MICR cheque books'), p('নদীপথ ব্যাংক', 'Nodipoth Bank'), 'dhaka', 300000, 'book', p('৮.৫ × ৩.৫ ইঞ্চি', '8.5 × 3.5 inch'), 'security90', '4/4', ['pad'], 'print', 10000000, 11500000, 18,
+    p('জলছাপ কাগজ, ইউভি কালি আর ক্রমিক নম্বর লাগবে। সিকিউরিটি প্রিন্টিংয়ের অনুমোদন আর সিসিটিভি থাকা গুদাম বাধ্যতামূলক।', 'Needs watermarked paper, UV ink and serial numbers. A security printing licence and a store with CCTV are required.')),
+  t('PR-104', 'book', p('হার্ডকভার খাতা', 'Hardcover notebooks'), p('বুননঘর টেক্সটাইল কলেজ', 'Bunonghor Textile College'), 'dhaka', 80000, 'piece', p('৭ × ৯.৫ ইঞ্চি', '7 × 9.5 inch'), 'offset80', '1/1', ['hardcover', 'matt', 'uv'], 'dummy', 2000000, 2400000, 11,
+    p('ভেতরে ২০০ দাগটানা পাতা। কভার ২ মিমি বোর্ডের উপর ১২০ GSM আর্ট পেপার, চার রঙ।', '200 ruled pages inside. Cover is 120 GSM art paper over 2 mm board, four colours.')),
+  t('PR-105', 'label', p('পোশাকের হ্যাং ট্যাগ', 'Garment hang tags'), p('সুতোঘর ফ্যাশন', 'Sutoghor Fashion'), 'narayanganj', 500000, 'piece', p('৫ × ৯ সেমি', '5 × 9 cm'), 'card300', '4/4', ['diecut', 'uv'], 'print', 700000, 900000, 4,
+    p('আটটা ডিজাইন, প্রতিটার পরিমাণ আলাদা। বারকোড স্ক্যান হয় কি না যাচাই করে দিতে হবে।', 'Eight designs, each in a different quantity. Check that every barcode scans before delivery.')),
+  t('PR-106', 'leaflet', p('নতুন প্যাকেজের লিফলেট', 'New package leaflets'), telecom, 'chattogram', 400000, 'piece', 'A5', 'art150', '4/4', ['gloss'], 'digital', 1200000, 1500000, 3,
+    p('৫০০ পিসের বান্ডিল করে সারা দেশের ডিপোতে পাঠাতে হবে।', 'Bundle in 500s and send to depots across the country.')),
+  t('PR-107', 'calendar', p('ডেস্ক ক্যালেন্ডার', 'Desk calendars'), p('সবুজপাতা চা', 'Sobujpata Tea'), 'sylhet', 25000, 'piece', p('৯ × ৬.৫ ইঞ্চি', '9 × 6.5 inch'), 'card250', '4/4', ['wireo', 'matt'], 'print', 1800000, 2200000, 9,
+    p('নিচে ২ মিমি বোর্ডের স্ট্যান্ড। পাঁচটা শহরে আলাদা করে পাঠাতে হবে।', 'Stand made of 2 mm board. Ship separately to five cities.')),
+  t('PR-108', 'stationery', p('প্রেসক্রিপশন প্যাড', 'Prescription pads'), p('সেবালয় হাসপাতাল', 'Sebaloy Hospital'), 'khulna', 4000, 'pad', p('A5, ১০০ পাতা', 'A5, 100 sheets'), 'offset80', '2/0', ['pad'], 'digital', 300000, 400000, 12,
+    p('তিরিশজন ডাক্তারের আলাদা নাম। প্রতি তিন মাসে আবার একই কাজ আসবে।', 'Thirty doctors, each with their own name. The same job repeats every three months.'), { verified: false }),
+  t('PR-109', 'bag', p('মেলার শপিং ব্যাগ', 'Fair shopping bags'), BUYER.name, 'dhaka', 30000, 'piece', p('১২ × ১৬ × ৪ ইঞ্চি', '12 × 16 × 4 inch'), 'kraft170', '2/0', ['paste', 'handle'], 'dummy', 650000, 800000, 16,
+    p('সুতার হাতল। ব্যাগে অন্তত তিন কেজি ওজন নিতে হবে।', 'Cotton rope handles. Each bag must carry at least three kilos.'), { buyerId: 'meghmala' }),
+  t('PR-110', 'banner', p('শোরুমের ব্যানার', 'Showroom banners'), telecom, 'cumilla', 600, 'piece', p('৮ × ৪ ফুট', '8 × 4 ft'), 'flex', '4/0', ['eyelet'], 'digital', 450000, 600000, 7,
+    p('৬০টা শোরুমে যাবে। রোদে রঙ টিকতে হবে কমপক্ষে ছয় মাস।', 'Going to 60 showrooms. Colours must hold in the sun for at least six months.')),
+  t('PR-111', 'carton', p('সিরাপের বক্স', 'Syrup boxes'), p('নিরাময় ফার্মা', 'Niramoy Pharma'), 'gazipur', 60000, 'piece', p('৪ × ৪ × ৮ ইঞ্চি', '4 × 4 × 8 inch'), 'duplex300', '4/0', ['diecut', 'paste'], 'dummy', 700000, 800000, 8,
+    p('ভেতরে ই-ফ্লুট লাইনার বসবে। জলভিত্তিক ভার্নিশ দিতে হবে।', 'Takes an E-flute liner inside. Use water-based varnish.')),
 ];
 
 // প্রতি পিসের খরচ: কাগজ, ছাপা, ফিনিশিং, ডেলিভারি, তারপর কত দিন আর একই রকম কাজের সংখ্যা
@@ -119,15 +103,15 @@ const bids = [
 ];
 
 const questions = [
-  { id: 1, tender: 'PR-101', by: 'হরফ অ্যান্ড কালার', q: 'ডাইটা কি আপনারা দেবেন, নাকি প্রেসকে বানাতে হবে?', a: 'প্রেস বানাবে। ডাইয়ের খরচ ফিনিশিংয়ের দরে ধরে দিন।' },
-  { id: 2, tender: 'PR-101', by: 'পূবালি হাওয়া প্রিন্টার্স', q: 'চার ধাপের ডেলিভারির মাঝে কত দিন সময় থাকবে?', a: 'প্রতি ধাপের মাঝে সাত দিন।' },
-  { id: 3, tender: 'PR-106', by: 'তিনরঙা অফসেট', q: 'ফাইল কি প্রেস-রেডি অবস্থায় পাব?', a: 'হ্যাঁ, ব্লিডসহ PDF দেওয়া হবে।' },
+  { id: 1, tender: 'PR-101', by: pressOf('harf').name, q: p('ডাইটা কি আপনারা দেবেন, নাকি প্রেসকে বানাতে হবে?', 'Will you supply the die, or does the press make it?'), a: p('প্রেস বানাবে। ডাইয়ের খরচ ফিনিশিংয়ের দরে ধরে দিন।', 'The press makes it. Include the die in your finishing price.') },
+  { id: 2, tender: 'PR-101', by: pressOf('purbali').name, q: p('চার ধাপের ডেলিভারির মাঝে কত দিন সময় থাকবে?', 'How many days between the four deliveries?'), a: p('প্রতি ধাপের মাঝে সাত দিন।', 'Seven days between each lot.') },
+  { id: 3, tender: 'PR-106', by: pressOf('tinronga').name, q: p('ফাইল কি প্রেস-রেডি অবস্থায় পাব?', 'Will the files be press-ready?'), a: p('হ্যাঁ, ব্লিডসহ PDF দেওয়া হবে।', 'Yes, you get a PDF with bleed.') },
 ];
 
 const queue = [
-  { id: 1, name: 'কাগজফুল প্রিন্টিং', kind: 'সাধারণ প্রেস', license: 'নমুনা-৪৪১', doc: 'ট্রেড লাইসেন্স', place: 'নীলক্ষেত, ঢাকা', status: 'wait' },
-  { id: 2, name: 'রঙপেন্সিল ডিজিটাল', kind: 'সাধারণ প্রেস', license: 'নমুনা-৯০১', doc: 'ট্রেড লাইসেন্স', place: 'মতিঝিল, ঢাকা', status: 'wait' },
-  { id: 3, name: 'সেবালয় হাসপাতাল', kind: 'কোম্পানি', license: 'নমুনা-১১২', doc: 'কোম্পানি নিবন্ধন', place: 'খুলনা', status: 'wait' },
+  { id: 1, name: p('কাগজফুল প্রিন্টিং', 'Kagojful Printing'), kind: p('সাধারণ প্রেস', 'General press'), license: p('নমুনা-৪৪১', 'SAMPLE-441'), doc: p('ট্রেড লাইসেন্স', 'Trade licence'), place: p('নীলক্ষেত, ঢাকা', 'Nilkhet, Dhaka'), status: 'wait' },
+  { id: 2, name: p('রঙপেন্সিল ডিজিটাল', 'Rongpencil Digital'), kind: p('সাধারণ প্রেস', 'General press'), license: p('নমুনা-৯০১', 'SAMPLE-901'), doc: p('ট্রেড লাইসেন্স', 'Trade licence'), place: p('মতিঝিল, ঢাকা', 'Motijheel, Dhaka'), status: 'wait' },
+  { id: 3, name: p('সেবালয় হাসপাতাল', 'Sebaloy Hospital'), kind: p('কোম্পানি', 'Company'), license: p('নমুনা-১১২', 'SAMPLE-112'), doc: p('কোম্পানি নিবন্ধন', 'Company registration'), place: p('খুলনা', 'Khulna'), status: 'wait' },
 ];
 
 export const seed = () => ({ role: null, myTier: 2, tenders, bids, questions, queue });

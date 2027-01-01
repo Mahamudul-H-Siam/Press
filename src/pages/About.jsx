@@ -1,43 +1,51 @@
 import { Link } from 'react-router-dom';
 import Steps from '../components/Steps';
 import CommissionCut from '../components/CommissionCut';
-import { PageHead } from '../components/Bits';
+import { useLang } from '../i18n/Lang';
 
 const ROWS = [
-  ['কাজের খবর', 'চেনাজানা লোকের মাধ্যমে', 'সব কাজ খোলা তালিকায়'],
-  ['দর কে দেয়', 'দালাল, প্রেসের নাম লুকিয়ে', 'প্রেস নিজে'],
-  ['খরচের হিসাব', 'এক থোক টাকা', 'কাগজ, ছাপা, ফিনিশিং আলাদা'],
-  ['কাগজের মান', 'ডেলিভারির পর জানা যায়', 'শুরুতেই GSM আর স্যাম্পল মেলানো'],
+  [['কাজের খবর', 'Finding the job'], ['চেনাজানা লোকের মাধ্যমে', 'Through people you know'], ['সব কাজ খোলা তালিকায়', 'Every job on an open list']],
+  [['দর কে দেয়', 'Who bids'], ['দালাল, প্রেসের নাম লুকিয়ে', 'The middleman, hiding the press'], ['প্রেস নিজে', 'The press itself']],
+  [['খরচের হিসাব', 'The price'], ['এক থোক টাকা', 'One lump sum'], ['কাগজ, ছাপা, ফিনিশিং আলাদা', 'Paper, printing and finishing apart']],
+  [['কাগজের মান', 'Paper quality'], ['ডেলিভারির পর জানা যায়', 'You find out after delivery'], ['শুরুতেই GSM আর স্যাম্পল মেলানো', 'GSM and sample matched first']],
 ];
 const AUDIT = [
-  ['মেশিন', 'কত রঙের অফসেট, কোন সাইজের শিট, বাঁধাইয়ের লাইন আছে কি না।'],
-  ['কাগজ', 'প্রথম চালানে GSM মেপে টেন্ডারের সাথে মেলানো।'],
-  ['আগের কাজ', 'একই আকারের কাজ আগে শেষ করার প্রমাণ।'],
-  ['নিরাপত্তা', 'চেকবই আর পরীক্ষার কাগজের জন্য অনুমোদন আর নিরাপদ গুদাম।'],
+  [['মেশিন', 'Machines'], ['কত রঙের অফসেট, কোন সাইজের শিট, বাঁধাইয়ের লাইন আছে কি না।', 'How many colours, what sheet size, and whether there is a binding line.']],
+  [['কাগজ', 'Paper'], ['প্রথম চালানে GSM মেপে টেন্ডারের সাথে মেলানো।', 'GSM on the first delivery is measured against the tender.']],
+  [['আগের কাজ', 'Past work'], ['একই আকারের কাজ আগে শেষ করার প্রমাণ।', 'Proof of finishing jobs of the same size before.']],
+  [['নিরাপত্তা', 'Security'], ['চেকবই আর পরীক্ষার কাগজের জন্য অনুমোদন আর নিরাপদ গুদাম।', 'A licence and a secure store for cheque books and exam papers.']],
 ];
 
 export default function About() {
+  const { tx } = useLang();
+  const press = tx('Press এ', 'On Press');
+  const old = tx('দালাল থাকলে', 'With a middleman');
   return (
     <>
-      <PageHead title="প্রেস আর কোম্পানি এক টেবিলে">
-        বাংলাদেশে বড় কোম্পানির ছাপার কাজ প্রেসে আসে দালালের হাত ঘুরে। কোম্পানি বেশি দেয়, প্রেস কম পায়। এখানে দুজন সরাসরি কথা বলে।
-      </PageHead>
-      <section className="wrap pt-14 sm:pt-20">
-        <table className="stack sheet w-full text-left text-[18px]">
-          <thead><tr className="border-b-2 border-ink"><th className="p-4"><span className="sr-only">বিষয়</span></th><th className="p-4 font-display text-[20px]">দালাল থাকলে</th><th className="bg-yellow p-4 font-display text-[20px]">Press এ</th></tr></thead>
+      <section className="wrap grid items-end gap-8 pt-16 sm:pt-24 lg:grid-cols-[7fr_5fr] lg:gap-16">
+        <h1>{tx('প্রেস আর কোম্পানি এক টেবিলে', 'Press and company at one table')}</h1>
+        <p className="lead">{tx('বড় কোম্পানির ছাপার কাজ এখন প্রেসে আসে দালালের হাত ঘুরে। কোম্পানি বেশি দেয়, প্রেস কম পায়।', 'Today big print jobs reach a press through a middleman. The company pays more and the press earns less.')}</p>
+      </section>
+      <section className="wrap gap-section-s">
+        <table className="stack w-full text-left text-lg">
+          <thead><tr className="align-bottom"><th className="p-4"><span className="sr-only">{tx('বিষয়', 'Topic')}</span></th><th className="p-4 font-bold whitespace-nowrap">{old}</th><th className="p-4"><span className="fill fill-pink tilt inline-block px-5 py-2 font-bold whitespace-nowrap" style={{ '--tilt': '-3deg' }}>{press}</span></th></tr></thead>
           <tbody>
-            {ROWS.map(([a, b, c]) => <tr key={a} className="border-b border-line last:border-0"><td className="p-4 font-semibold">{a}</td><td data-l="দালাল থাকলে" className="p-4">{b}</td><td data-l="Press এ" className="p-4 font-semibold md:bg-[#fff6d3]">{c}</td></tr>)}
+            {ROWS.map(([a, b, c]) => <tr key={a[1]} className="border-t-2 border-ink"><td className="display p-4 text-xl sm:py-6">{tx(...a)}</td><td data-l={old} className="p-4 sm:py-6">{tx(...b)}</td><td data-l={press} className="p-4 font-bold sm:py-6">{tx(...c)}</td></tr>)}
           </tbody>
         </table>
       </section>
-      <Steps />
       <CommissionCut />
-      <section className="wrap py-14 sm:py-20">
-        <h2 className="h-sec">প্রেস যাচাইয়ে যা দেখা হয়</h2>
-        <dl className="mt-6 grid gap-x-10 sm:grid-cols-2">
-          {AUDIT.map(([h, p]) => <div key={h} className="border-t-2 border-ink py-5"><dt className="font-display text-[24px] font-extrabold">{h}</dt><dd className="text-[18px]">{p}</dd></div>)}
-        </dl>
-        <Link to="/tenders" className="btn mt-6">ছাপার কাজ দেখুন</Link>
+      <Steps />
+      <section className="bg-ink text-paper">
+        <div className="wrap gap-section-s grid gap-10 lg:grid-cols-[4fr_8fr] lg:gap-16">
+          <div>
+            <h2>{tx('প্রেস যাচাইয়ে যা দেখা হয়', 'What we check at a press')}</h2>
+            <Link to="/tenders" className="btn btn-light mt-8">{tx('ছাপার কাজ দেখুন', 'See print jobs')}</Link>
+          </div>
+          <dl>
+            {AUDIT.map(([h, p]) => <div key={h[1]} className="grid gap-2 border-t-2 border-ink-2 py-6 first:border-0 first:pt-0 sm:grid-cols-[3fr_5fr] sm:items-baseline"><dt className="display text-title text-accent-2">{tx(...h)}</dt><dd className="text-lg">{tx(...p)}</dd></div>)}
+          </dl>
+        </div>
       </section>
     </>
   );

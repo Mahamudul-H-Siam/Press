@@ -1,0 +1,64 @@
+// ফর্ম, ফিল্টার আর মেলানোর তালিকা। টেন্ডারে শুধু id থাকে, তাই ভাষা বদলালেও মিল ঠিক থাকে।
+const o = (id, bn, en) => ({ id, bn, en });
+
+// fill: এই ধরনের কাজের স্টিকারের রঙ
+export const JOB_TYPES = [
+  { ...o('carton', 'প্যাকেট ও কার্টন', 'Boxes and cartons'), fill: 'white' },
+  { ...o('book', 'বই ও খাতা', 'Books and notebooks'), fill: 'ink' },
+  { ...o('calendar', 'ক্যালেন্ডার ও ডায়েরি', 'Calendars and diaries'), fill: 'lime' },
+  { ...o('leaflet', 'লিফলেট ও ব্রোশিওর', 'Leaflets and brochures'), fill: 'pink' },
+  { ...o('cheque', 'চেকবই ও সিকিউরিটি', 'Cheques and security'), fill: 'pink' },
+  { ...o('label', 'লেবেল ও ট্যাগ', 'Labels and tags'), fill: 'lime' },
+  { ...o('stationery', 'প্যাড ও অফিস স্টেশনারি', 'Pads and stationery'), fill: 'white' },
+  { ...o('banner', 'ব্যানার ও সাইনেজ', 'Banners and signs'), fill: 'ink' },
+  { ...o('bag', 'শপিং ব্যাগ', 'Shopping bags'), fill: 'lime' },
+];
+
+export const PLACES = [
+  o('dhaka', 'ঢাকা', 'Dhaka'), o('gazipur', 'গাজীপুর', 'Gazipur'), o('narayanganj', 'নারায়ণগঞ্জ', 'Narayanganj'),
+  o('chattogram', 'চট্টগ্রাম', 'Chattogram'), o('sylhet', 'সিলেট', 'Sylhet'), o('rajshahi', 'রাজশাহী', 'Rajshahi'),
+  o('khulna', 'খুলনা', 'Khulna'), o('barishal', 'বরিশাল', 'Barishal'), o('rangpur', 'রংপুর', 'Rangpur'),
+  o('mymensingh', 'ময়মনসিংহ', 'Mymensingh'), o('cumilla', 'কুমিল্লা', 'Cumilla'),
+];
+
+export const PAPERS = [
+  o('offset70', '৭০ GSM অফসেট', '70 GSM offset'), o('offset80', '৮০ GSM অফসেট', '80 GSM offset'),
+  o('art130', '১৩০ GSM আর্ট পেপার', '130 GSM art paper'), o('art150', '১৫০ GSM আর্ট পেপার', '150 GSM art paper'),
+  o('card250', '২৫০ GSM আর্ট কার্ড', '250 GSM art card'), o('card300', '৩০০ GSM আর্ট কার্ড', '300 GSM art card'),
+  o('duplex300', '৩০০ GSM ডুপ্লেক্স বোর্ড', '300 GSM duplex board'), o('kraft170', '১৭০ GSM ক্রাফট', '170 GSM kraft'),
+  o('security90', '৯০ GSM সিকিউরিটি পেপার', '90 GSM security paper'), o('flex', 'পিভিসি ফ্লেক্স', 'PVC flex'),
+];
+
+export const COLORS = [
+  o('1/0', '১ রঙ, এক পিঠ', '1 colour, one side'), o('1/1', '১ রঙ, দুই পিঠ', '1 colour, both sides'),
+  o('2/0', '২ রঙ, এক পিঠ', '2 colours, one side'), o('2/2', '২ রঙ, দুই পিঠ', '2 colours, both sides'),
+  o('4/0', '৪ রঙ, এক পিঠ', '4 colours, one side'), o('4/4', '৪ রঙ, দুই পিঠ', '4 colours, both sides'),
+];
+
+export const FINISHES = [
+  o('diecut', 'ডাই কাট', 'Die cutting'), o('paste', 'পেস্টিং', 'Pasting'), o('matt', 'ম্যাট ল্যামিনেশন', 'Matt lamination'),
+  o('gloss', 'গ্লস ল্যামিনেশন', 'Gloss lamination'), o('uv', 'স্পট ইউভি', 'Spot UV'), o('foil', 'ফয়েল', 'Foil'),
+  o('perfect', 'পারফেক্ট বাইন্ডিং', 'Perfect binding'), o('wireo', 'ওয়্যার-ও বাইন্ডিং', 'Wire-O binding'), o('fold', 'ভাঁজ', 'Folding'),
+  o('sewn', 'সুতা সেলাই', 'Thread sewing'), o('hardcover', 'হার্ডকভার বাঁধাই', 'Hardcover binding'), o('pad', 'প্যাড বাঁধাই', 'Pad binding'),
+  o('eyelet', 'আইলেট', 'Eyelets'), o('handle', 'হাতল লাগানো', 'Handles'),
+];
+
+export const PROOFS = [
+  o('print', 'ছাপা স্যাম্পল', 'Printed sample'), o('dummy', 'হাতে বানানো ডামি', 'Handmade dummy'), o('digital', 'ডিজিটাল কালার প্রুফ', 'Digital colour proof'),
+];
+
+// per: "এক পিস" বা "one piece"
+export const UNITS = {
+  piece: { bn: 'পিস', en: 'pieces', per: { bn: 'পিস', en: 'piece' } },
+  copy: { bn: 'কপি', en: 'copies', per: { bn: 'কপি', en: 'copy' } },
+  book: { bn: 'বই', en: 'books', per: { bn: 'বই', en: 'book' } },
+  pad: { bn: 'প্যাড', en: 'pads', per: { bn: 'প্যাড', en: 'pad' } },
+};
+
+const find = (list) => (id) => list.find((x) => x.id === id) ?? list[0];
+export const typeOf = find(JOB_TYPES);
+export const placeOf = find(PLACES);
+export const paperOf = find(PAPERS);
+export const colorOf = find(COLORS);
+export const finishOf = find(FINISHES);
+export const proofOf = find(PROOFS);

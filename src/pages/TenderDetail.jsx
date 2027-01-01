@@ -1,54 +1,58 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
-import JobArt from '../art/JobArt';
 import BidTable from '../components/BidTable';
 import FitCheck from '../components/FitCheck';
+import SizeSheet from '../components/SizeSheet';
 import { BidStatus, TierTag, Verified } from '../components/Bits';
-import { BUYER, MY_PRESS, TIERS, pressOf, tierFor, typeOf } from '../data/seed';
+import { BUYER, MY_PRESS, TIERS, pressOf, tierFor } from '../data/seed';
+import { UNITS, colorOf, finishOf, paperOf, placeOf, proofOf, typeOf } from '../data/options';
+import { useLang } from '../i18n/Lang';
 import { bidUnit, isOpen, useStore } from '../store/Store';
-import { bn, budgetText, dateText, lakh, leftText, num, unitTaka } from '../lib/format';
+import { num } from '../lib/format';
 
-const COSTS = [['paper', 'কাগজ'], ['print', 'প্লেট ও ছাপা'], ['finish', 'ফিনিশিং'], ['delivery', 'ডেলিভারি']];
+const COSTS = [['paper', 'কাগজ', 'Paper'], ['print', 'প্লেট ও ছাপা', 'Plates, print'], ['finish', 'ফিনিশিং', 'Finishing'], ['delivery', 'ডেলিভারি', 'Delivery']];
+const EMPTY = { paper: '', print: '', finish: '', delivery: '', days: '', note: '' };
 
 function BidForm({ t, mine }) {
   const { addBid } = useStore();
-  const [f, setF] = useState({ paper: '', print: '', finish: '', delivery: '', days: '', note: '' });
+  const { tx, L, n, rate, lakh } = useLang();
+  const [f, setF] = useState(EMPTY);
   const v = Object.fromEntries(COSTS.map(([k]) => [k, num(f[k])]));
   const unit = bidUnit(v);
   const total = unit * t.qty;
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const where = total > t.max ? 'বাজেটের উপরে' : total < t.min ? 'বাজেটের নিচে' : 'বাজেটের ভেতরে';
+  const one = L(UNITS[t.unit].per);
+  const where = total > t.max ? tx('বাজেটের উপরে', 'Over the budget') : total < t.min ? tx('বাজেটের নিচে', 'Under the budget') : tx('বাজেটের ভেতরে', 'Within the budget');
 
   const submit = (e) => {
     e.preventDefault();
-    if (!v.paper || !v.print) return toast('কাগজ আর ছাপার দর লিখুন');
-    if (!num(f.days)) return toast('কত দিনে দেবেন লিখুন');
+    if (!v.paper || !v.print) return toast(tx('কাগজ আর ছাপার দর লিখুন', 'Enter your paper and printing price'));
+    if (!num(f.days)) return toast(tx('কত দিনে দেবেন লিখুন', 'Enter how many days you need'));
     addBid({ tender: t.id, ...v, days: num(f.days), similar: 8, note: f.note });
-    setF({ paper: '', print: '', finish: '', delivery: '', days: '', note: '' });
-    toast('আপনার দর পৌঁছে গেছে');
+    setF(EMPTY);
   };
 
   return (
-    <form onSubmit={submit} className="sheet p-5 sm:p-7">
-      <h2 className="text-[28px]">{mine ? 'দর বদলান' : 'আপনার দর দিন'}</h2>
-      <p className="mt-1">এক {t.unit} ছাপতে কত টাকা লাগবে, ভেঙে লিখুন। অন্য প্রেস এটা দেখবে না।</p>
-      <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-5">
-        {COSTS.map(([k, label]) => (
-          <div key={k}><label className="label" htmlFor={`b-${k}`}>{label} (৳)</label><input id={`b-${k}`} className="field" inputMode="decimal" value={f[k]} onChange={on(k)} placeholder="০" /></div>
+    <form onSubmit={submit} className="rounded-card bg-paper-2 p-5 sm:p-8">
+      <h2>{mine ? tx('দর বদলান', 'Change your bid') : tx('আপনার দর দিন', 'Your bid')}</h2>
+      <p className="mt-1">{tx(`এক ${one} ছাপতে কত টাকা লাগবে, ভেঙে লিখুন। অন্য প্রেস এটা দেখবে না।`, `Split out what one ${one} costs to print. Other presses will not see this.`)}</p>
+      <div className="mt-6 grid grid-cols-2 items-end gap-4 xl:grid-cols-5">
+        {COSTS.map(([k, bn, en]) => (
+          <div key={k}><label className="label" htmlFor={`b-${k}`}>{tx(bn, en)} (৳)</label><input id={`b-${k}`} className="field" inputMode="decimal" value={f[k]} onChange={on(k)} placeholder={n(0)} /></div>
         ))}
-        <div><label className="label" htmlFor="b-days">কত দিনে</label><input id="b-days" className="field" inputMode="numeric" value={f.days} onChange={on('days')} placeholder="দিন" /></div>
+        <div><label className="label" htmlFor="b-days">{tx('কত দিনে', 'Days needed')}</label><input id="b-days" className="field" inputMode="numeric" value={f.days} onChange={on('days')} placeholder={tx('দিন', 'Days')} /></div>
       </div>
-      <label className="label mt-4" htmlFor="b-note">কোম্পানিকে কিছু বলবেন?</label>
-      <textarea id="b-note" className="field" rows="2" value={f.note} onChange={on('note')} placeholder="যেমন: স্যাম্পল তিন দিনে দিতে পারব" />
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t-2 border-ink pt-4">
+      <label className="label mt-4" htmlFor="b-note">{tx('কোম্পানিকে কিছু বলবেন?', 'A note for the company?')}</label>
+      <textarea id="b-note" className="field" rows="2" value={f.note} onChange={on('note')} placeholder={tx('যেমন: স্যাম্পল তিন দিনে দিতে পারব', 'For example: I can send a sample in three days')} />
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-5 border-t-2 border-ink pt-5">
         <div aria-live="polite">
-          <p>প্রতি {t.unit} {unitTaka(unit)} × {bn(t.qty)}</p>
-          <p className="font-display text-[36px] leading-tight font-extrabold">{lakh(total)}</p>
-          {unit > 0 && <p className={total > t.max ? 'font-semibold text-hot-dark' : 'font-semibold text-blue'}>{where}</p>}
+          <p>{rate(unit)} × {n(t.qty)} {L(UNITS[t.unit])}</p>
+          <p className="display text-3xl">{lakh(total)}</p>
+          {unit > 0 && <p><span className={`tag ${total > t.max ? 'bg-accent text-accent-ink' : 'bg-accent-2 text-ink'}`}>{where}</span></p>}
         </div>
-        <button className="btn btn-hot">দর পাঠান</button>
+        <button type="submit" className="btn btn-main">{tx('দর পাঠান', 'Send bid')}</button>
       </div>
     </form>
   );
@@ -56,21 +60,22 @@ function BidForm({ t, mine }) {
 
 function PressSide({ t, tier, bids }) {
   const { myTier } = useStore();
+  const { tx, L, rate, lakh, n, days } = useLang();
   const mine = bids.find((b) => b.press === MY_PRESS);
   return (
-    <div className="space-y-6">
-      <FitCheck t={t} />
+    <div className="space-y-8">
       {mine && (
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-yellow p-5">
-          <p className="text-[18px]">আপনার দর <strong>{unitTaka(bidUnit(mine))}</strong> করে, মোট <strong>{lakh(bidUnit(mine) * t.qty)}</strong>, {bn(mine.days)} দিনে।</p>
+        <div className="fill fill-pink slap flex flex-wrap items-center justify-between gap-3 p-5" role="status">
+          <p className="text-lg font-bold">{tx(`আপনার দর ${rate(bidUnit(mine))} করে, মোট ${lakh(bidUnit(mine) * t.qty)}, ${n(mine.days)} দিনে।`, `Your bid is ${rate(bidUnit(mine))} each, ${lakh(bidUnit(mine) * t.qty)} in total, in ${days(mine.days)}.`)}</p>
           <BidStatus status={mine.status} />
         </div>
       )}
+      <FitCheck t={t} />
       {!isOpen(t) ? null : tier > myTier ? (
-        <div className="bg-ink p-6 text-white sm:p-7">
-          <h2 className="flex items-center gap-3 text-[26px]"><Lock className="size-6 flex-none" aria-hidden="true" />এই কাজ {TIERS[tier - 1].name} ধাপের জন্য</h2>
-          <p className="mt-2 max-w-[56ch]">আপনার প্রেস এখন {TIERS[myTier - 1].name} ধাপে। মেশিন আর আগের বড় কাজের কাগজ দিয়ে ধাপ বাড়ানোর আবেদন করতে পারেন।</p>
-          <Link to="/supplier?tab=profile" className="btn btn-white mt-4">ধাপ বাড়ানোর আবেদন</Link>
+        <div className="fill fill-ink p-6 sm:p-8">
+          <h2 className="flex items-center gap-3"><Lock className="size-6 flex-none" aria-hidden="true" />{tx(`এই কাজ ${L(TIERS[tier - 1].name)} ধাপের জন্য`, `This job is for ${L(TIERS[tier - 1].name)} level`)}</h2>
+          <p className="mt-2 max-w-[56ch]">{tx(`আপনার প্রেস এখন ${L(TIERS[myTier - 1].name)} ধাপে। মেশিন আর আগের বড় কাজের কাগজ দিয়ে ধাপ বাড়ানোর আবেদন করতে পারেন।`, `Your press is at ${L(TIERS[myTier - 1].name)} level. Apply to move up with your machine list and records of past large jobs.`)}</p>
+          <Link to="/supplier?tab=profile" className="btn btn-light mt-5">{tx('ধাপ বাড়ানোর আবেদন', 'Apply to move up')}</Link>
         </div>
       ) : (
         <BidForm t={t} mine={mine} />
@@ -81,33 +86,34 @@ function PressSide({ t, tier, bids }) {
 
 function Questions({ t }) {
   const { questions, ask, answer, role } = useStore();
+  const { tx, L } = useLang();
   const [text, setText] = useState('');
   const [replies, setReplies] = useState({});
   const list = questions.filter((q) => q.tender === t.id);
   const owner = role === 'buyer' && t.buyerId === BUYER.id;
   return (
     <section>
-      <h2 className="text-[28px]">প্রশ্ন ও উত্তর</h2>
-      <p className="mt-1 text-soft">সব প্রেস একই উত্তর দেখে, তাই কেউ বাড়তি সুবিধা পায় না।</p>
-      <ul className="mt-4 divide-y divide-line border-y border-line">
+      <h2>{tx('প্রশ্ন ও উত্তর', 'Questions and answers')}</h2>
+      <p className="mt-1 text-muted">{tx('সব প্রেস একই উত্তর দেখে, তাই কেউ বাড়তি সুবিধা পায় না।', 'Every press sees the same answers, so nobody gets an edge.')}</p>
+      <ul className="mt-5 divide-y divide-rule border-y border-rule">
         {list.map((q) => (
-          <li key={q.id} className="py-4">
-            <p className="font-semibold">{q.q}</p>
-            <p className="text-[15px] text-soft">{q.by}</p>
-            {q.a ? <p className="mt-2 border-l-0 bg-sky px-4 py-2">{q.a}</p> : owner ? (
-              <form className="mt-2 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (replies[q.id]?.trim()) answer(q.id, replies[q.id].trim()); }}>
-                <input id={`a-${q.id}`} className="field flex-1" aria-label="উত্তর লিখুন" placeholder="উত্তর লিখুন" value={replies[q.id] ?? ''} onChange={(e) => setReplies({ ...replies, [q.id]: e.target.value })} />
-                <button className="btn">উত্তর দিন</button>
+          <li key={q.id} className="py-5">
+            <p className="text-lg font-bold">{L(q.q)}</p>
+            <p className="text-sm text-muted">{L(q.by)}</p>
+            {q.a ? <p className="mt-3 rounded-card bg-paper-2 px-5 py-3">{L(q.a)}</p> : owner ? (
+              <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (replies[q.id]?.trim()) answer(q.id, replies[q.id].trim()); }}>
+                <input id={`a-${q.id}`} className="field min-w-[220px] flex-1" aria-label={tx('উত্তর লিখুন', 'Write an answer')} placeholder={tx('উত্তর লিখুন', 'Write an answer')} value={replies[q.id] ?? ''} onChange={(e) => setReplies({ ...replies, [q.id]: e.target.value })} />
+                <button type="submit" className="btn btn-solid">{tx('উত্তর দিন', 'Answer')}</button>
               </form>
-            ) : <p className="mt-1 text-[15px]">কোম্পানির উত্তর এখনো আসেনি।</p>}
+            ) : <p className="mt-1 text-sm">{tx('কোম্পানির উত্তর এখনো আসেনি।', 'The company has not answered yet.')}</p>}
           </li>
         ))}
-        {!list.length && <li className="py-4">এখনো কেউ প্রশ্ন করেনি।</li>}
+        {!list.length && <li className="py-5">{tx('এখনো কেউ প্রশ্ন করেনি।', 'No questions yet.')}</li>}
       </ul>
       {role === 'press' && (
-        <form className="mt-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; ask(t.id, pressOf(MY_PRESS).name, text.trim()); setText(''); toast('প্রশ্ন পাঠানো হয়েছে'); }}>
-          <input id="ask" className="field min-w-[220px] flex-1" aria-label="প্রশ্ন লিখুন" placeholder="কাগজ, রঙ বা ডেলিভারি নিয়ে প্রশ্ন" value={text} onChange={(e) => setText(e.target.value)} />
-          <button className="btn">প্রশ্ন করুন</button>
+        <form className="mt-5 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; ask(t.id, pressOf(MY_PRESS).name, text.trim()); setText(''); }}>
+          <input id="ask" className="field min-w-[220px] flex-1" aria-label={tx('প্রশ্ন লিখুন', 'Write a question')} placeholder={tx('কাগজ, রঙ বা ডেলিভারি নিয়ে প্রশ্ন', 'Ask about paper, colour or delivery')} value={text} onChange={(e) => setText(e.target.value)} />
+          <button type="submit" className="btn">{tx('প্রশ্ন করুন', 'Ask')}</button>
         </form>
       )}
     </section>
@@ -117,66 +123,68 @@ function Questions({ t }) {
 export default function TenderDetail() {
   const { id } = useParams();
   const { tenders, bids: all, role, setRole, shortlist, award } = useStore();
+  const { tx, L, n, qty, budget, date, left, list, bidCount } = useLang();
   const t = tenders.find((x) => x.id === id);
-  if (!t) return <div className="wrap py-20 text-center"><h1 className="h-page">এই কাজটা পাওয়া যায়নি</h1><Link to="/tenders" className="btn mt-6">সব কাজ দেখুন</Link></div>;
+  if (!t) return <div className="wrap py-24"><h1>{tx('এই কাজটা পাওয়া যায়নি', 'We could not find this job')}</h1><Link to="/tenders" className="btn btn-solid mt-8">{tx('সব কাজ দেখুন', 'See every job')}</Link></div>;
 
   const bids = all.filter((b) => b.tender === t.id);
-  const type = typeOf(t.type);
   const tier = tierFor(t.max);
   const owner = role === 'buyer' && t.buyerId === BUYER.id;
   const specs = [
-    ['পরিমাণ', `${bn(t.qty)} ${t.unit}`], ['মাপ', t.size], ['কাগজ', t.paper], ['রঙ', t.colors],
-    ['ফিনিশিং', t.finishes.join(', ') || 'লাগবে না'], ['আগে দেখাতে হবে', t.proof], ['ডেলিভারি', t.place],
+    [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], [tx('মাপ', 'Size'), L(t.size)], [tx('কাগজ', 'Paper'), L(paperOf(t.paper))], [tx('রঙ', 'Colours'), L(colorOf(t.colors))],
+    [tx('ফিনিশিং', 'Finishing'), list(t.finishes.map(finishOf)) || tx('লাগবে না', 'None')], [tx('আগে দেখাতে হবে', 'Show first'), L(proofOf(t.proof))], [tx('ডেলিভারি', 'Deliver to'), L(placeOf(t.place))],
   ];
 
   return (
-    <>
-      <div className={type.bg}>
-        <div className="wrap grid items-center gap-6 pt-5 pb-10 md:grid-cols-[7fr_5fr]">
-          <div>
-            <Link to="/tenders" className="inline-flex min-h-11 items-center gap-2 font-semibold underline-offset-4 hover:underline"><ArrowLeft className="size-5" aria-hidden="true" />সব কাজ</Link>
-            <h1 className="h-page mt-3">{t.title}</h1>
-            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[18px]">{t.buyer} {t.verified && <Verified text="যাচাই করা কোম্পানি" />}</p>
-            <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4">
-              {[['বাজেট', budgetText(t)], [dateText(t.deadline), t.status === 'awarded' ? 'কাজ দেওয়া হয়েছে' : leftText(t.deadline)], ['দর এসেছে', `${bn(bids.length)}টা`]].map(([l, v]) => (
-                <div key={l}><dt className="text-[15px]">{l}</dt><dd className="font-display text-[26px] leading-tight font-extrabold">{v}</dd></div>
-              ))}
-            </dl>
+    <div className="app">
+      <div className="wrap pt-6">
+        <Link to="/tenders" className="link inline-block py-2">{tx('সব কাজ', 'All jobs')}</Link>
+        <div className={`fill fill-${typeOf(t.type).fill} cq mt-3`}>
+          <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-center">
+            <div>
+              <h1>{L(t.title)}</h1>
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-lg">{L(t.buyer)} {t.verified && <Verified />}</p>
+              <p className="figure mt-6" style={{ '--fit': '11cqw' }}>{qty(t.qty)}</p>
+              <p className="text-lg">{L(UNITS[t.unit])}</p>
+              <dl className="dash mt-6 flex flex-wrap gap-x-12 gap-y-4 pt-5">
+                <div><dt className="quiet text-sm">{tx('বাজেট', 'Budget')}</dt><dd className="text-xl font-bold">{budget(t)}</dd></div>
+                <div><dt className="quiet text-sm">{tx('শেষ দিন', 'Closes')} {date(t.deadline)}</dt><dd className="text-xl font-bold">{t.status === 'awarded' ? tx('কাজ দেওয়া হয়েছে', 'Awarded') : left(t.deadline)}</dd></div>
+                <div><dt className="quiet text-sm">{tx('দর এসেছে', 'Bids so far')}</dt><dd className="text-xl font-bold">{bidCount(bids.length)}</dd></div>
+              </dl>
+            </div>
+            <SizeSheet size={t.size} />
           </div>
-          <JobArt type={t.art ?? t.type} className="mx-auto w-full max-w-[420px]" />
         </div>
       </div>
 
-      <div className="wrap grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="wrap grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
         <div className="order-2 space-y-12 lg:order-1">
           {role === 'press' && <PressSide t={t} tier={tier} bids={bids} />}
           {owner && (
             <section>
-              <h2 className="mb-4 text-[28px]">আসা দর</h2>
-              <BidTable tender={t} bids={bids} onShortlist={(b) => shortlist(b.id)} onAward={(b) => { award(t.id, b.id); toast(`কাজ পেয়েছে ${pressOf(b.press).name}`); }} />
+              <h2 className="mb-5">{tx('আসা দর', 'Bids received')}</h2>
+              <BidTable tender={t} bids={bids} onShortlist={(b) => shortlist(b.id)} onAward={(b) => award(t.id, b.id)} />
             </section>
           )}
           {!role && isOpen(t) && (
-            <div className="bg-ink p-6 text-white sm:p-8">
-              <h2 className="text-[28px]">এই কাজ ধরতে চান?</h2>
-              <p className="mt-2 max-w-[52ch]">নমুনা প্রেস হয়ে ঢুকে দেখুন কাজটা মেশিনে মেলে কি না, তারপর দর পাঠান।</p>
-              <button className="btn btn-hot mt-4" onClick={() => setRole('press')}>প্রেস হয়ে দর দিন</button>
+            <div className="fill fill-ink p-6 sm:p-8">
+              <h2>{tx('এই কাজ ধরতে চান?', 'Want this job?')}</h2>
+              <p className="mt-2 max-w-[52ch]">{tx('নমুনা প্রেস হয়ে ঢুকে দেখুন কাজটা মেশিনে মেলে কি না, তারপর দর পাঠান।', 'Enter as the sample press, check the job against your machines, then send a bid.')}</p>
+              <button type="button" className="btn btn-main mt-6" onClick={() => setRole('press')}>{tx('প্রেস হয়ে দর দিন', 'Bid as a press')}</button>
             </div>
           )}
           <Questions t={t} />
         </div>
 
         <aside className="order-1 lg:order-2">
-          <div className="sheet crop m-[18px] p-6">
-            <div className="flex items-center justify-between gap-3"><h2 className="text-[24px]">জব টিকেট</h2><TierTag level={tier} /></div>
-            <dl className="mt-4">
-              {specs.map(([l, v]) => <div key={l} className="border-t border-line py-2.5"><dt className="text-[14px] text-soft">{l}</dt><dd className="font-semibold">{v}</dd></div>)}
-            </dl>
-            <p className="border-t border-line pt-3">{t.note}</p>
-            <p className="mt-3 text-[14px] text-soft">{t.id}</p>
-          </div>
+          <div className="flex items-center justify-between gap-3"><h2>{tx('জব টিকেট', 'Job ticket')}</h2><TierTag level={tier} /></div>
+          <dl className="mt-4 border-b-2 border-ink">
+            {specs.map(([l, v]) => <div key={l} className="grid grid-cols-[2fr_3fr] gap-4 border-t border-rule py-3 first:border-t-2 first:border-ink"><dt className="text-muted">{l}</dt><dd className="font-bold">{v}</dd></div>)}
+          </dl>
+          {t.note && <p className="mt-4">{L(t.note)}</p>}
+          <p className="mt-4 text-sm text-muted">{t.id}</p>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

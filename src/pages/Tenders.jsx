@@ -2,24 +2,34 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import TenderCard from '../components/TenderCard';
-import { PageHead } from '../components/Bits';
-import { JOB_TYPES, PLACES, TIERS, tierFor, typeOf } from '../data/seed';
+import { TIERS, tierFor } from '../data/seed';
+import { JOB_TYPES, PLACES, finishOf, paperOf, placeOf, typeOf } from '../data/options';
+import { useLang } from '../i18n/Lang';
 import { isOpen, useStore } from '../store/Store';
-import { bn } from '../lib/format';
+
+// দুই ভাষার লেখাতেই খোঁজা যায়
+const words = (t) => [t.title, t.buyer, paperOf(t.paper), placeOf(t.place), typeOf(t.type), ...t.finishes.map(finishOf)]
+  .map((x) => (typeof x === 'string' ? x : `${x.bn} ${x.en}`)).join(' ').toLowerCase();
 
 const EMPTY = { q: '', type: '', place: '', tier: '', sort: 'deadline' };
 
 export default function Tenders() {
   const { tenders } = useStore();
-  const [params] = useSearchParams();
-  const [f, setF] = useState({ ...EMPTY, type: params.get('type') ?? '' });
-  const on = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const { tx, L, n } = useLang();
+  const [params, setParams] = useSearchParams();
+  const [f, setF] = useState({ ...EMPTY, ...Object.fromEntries(params) });
+  // বাছাইগুলো ঠিকানাতেও থাকে, তাই লিংক পাঠালে একই তালিকা খোলে
+  const save = (next) => {
+    setF(next);
+    setParams(Object.entries(next).filter(([k, v]) => k in EMPTY && v !== EMPTY[k]), { replace: true });
+  };
+  const on = (k) => (e) => save({ ...f, [k]: e.target.value });
   const q = f.q.trim().toLowerCase();
 
   const list = tenders
     .filter(isOpen)
     .filter((t) => (!f.type || t.type === f.type) && (!f.place || t.place === f.place) && (!f.tier || tierFor(t.max) === +f.tier))
-    .filter((t) => !q || [t.title, t.buyer, t.paper, t.place, typeOf(t.type).label, ...t.finishes].join(' ').toLowerCase().includes(q))
+    .filter((t) => !q || words(t).includes(q))
     .sort((a, b) => (f.sort === 'budget' ? b.max - a.max : a.deadline.localeCompare(b.deadline)));
 
   const select = (k, label, all, opts) => (
@@ -34,26 +44,32 @@ export default function Tenders() {
 
   return (
     <>
-      <PageHead title="ছাপার কাজ খুঁজুন">
-        <div className="relative mt-2 max-w-[560px]">
-          <Search className="absolute top-3.5 left-3 size-5" aria-hidden="true" />
-          <input id="f-q" className="field pl-11" value={f.q} onChange={on('q')} aria-label="খুঁজুন" placeholder="কাজ, কোম্পানি বা কাগজের নাম লিখুন" />
+      <div className="bg-accent-2">
+        <div className="wrap py-12 sm:py-16">
+          <h1 className="text-display-s">{tx('ছাপার কাজ খুঁজুন', 'Find print jobs')}</h1>
+          <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+            <div className="col-span-2 lg:col-span-1">
+              <label className="label" htmlFor="f-q">{tx('খুঁজুন', 'Search')}</label>
+              <div className="relative">
+                <Search className="absolute top-3.5 left-4 size-5" aria-hidden="true" />
+                <input id="f-q" type="search" className="field" style={{ paddingLeft: 44 }} value={f.q} onChange={on('q')} placeholder={tx('কাজ, কোম্পানি বা কাগজ', 'Job, company or paper')} />
+              </div>
+            </div>
+            {select('type', tx('কাজের ধরন', 'Kind of job'), tx('সব ধরন', 'All kinds'), JOB_TYPES.map((j) => [j.id, L(j)]))}
+            {select('place', tx('ডেলিভারির জায়গা', 'Deliver to'), tx('সব জেলা', 'All districts'), PLACES.map((p) => [p.id, L(p)]))}
+            {select('tier', tx('কাজের আকার', 'Job size'), tx('সব আকার', 'All sizes'), TIERS.map((t) => [t.level, L(t.range)]))}
+            {select('sort', tx('আগে দেখান', 'Show first'), null, [['deadline', tx('যেটার সময় কম', 'Closing soonest')], ['budget', tx('যেটার বাজেট বেশি', 'Biggest budget')]])}
+          </div>
         </div>
-      </PageHead>
-      <div className="wrap py-8 sm:py-10">
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {select('type', 'কাজের ধরন', 'সব ধরন', JOB_TYPES.map((j) => [j.id, j.label]))}
-          {select('place', 'ডেলিভারির জায়গা', 'সব জেলা', PLACES.map((p) => [p, p]))}
-          {select('tier', 'কাজের আকার', 'সব আকার', TIERS.map((t) => [t.level, t.range]))}
-          {select('sort', 'আগে দেখান', null, [['deadline', 'যেটার সময় কম'], ['budget', 'যেটার বাজেট বেশি']])}
-        </div>
-        <p className="mt-7 mb-4 font-semibold" aria-live="polite">{bn(list.length)}টা কাজে দর চলছে</p>
+      </div>
+      <div className="wrap py-10">
+        <h2 className="mb-8 text-xl" aria-live="polite">{tx(`${n(list.length)}টা কাজে দর চলছে`, `${list.length} job${list.length === 1 ? '' : 's'} open for bids`)}</h2>
         {list.length ? (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{list.map((t) => <TenderCard key={t.id} t={t} />)}</div>
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{list.map((t, i) => <TenderCard key={t.id} t={t} i={i} />)}</div>
         ) : (
-          <div className="sheet p-10 text-center">
-            <p className="text-[18px]">এই হিসাবে কোনো কাজ মেলেনি।</p>
-            <button className="btn mt-4" onClick={() => setF(EMPTY)}>সব কাজ দেখুন</button>
+          <div className="rounded-card bg-paper-2 p-10">
+            <p className="text-lg">{tx('এই হিসাবে কোনো কাজ মেলেনি।', 'No jobs match these filters.')}</p>
+            <button type="button" className="btn btn-solid mt-4" onClick={() => save(EMPTY)}>{tx('সব কাজ দেখুন', 'See every job')}</button>
           </div>
         )}
       </div>

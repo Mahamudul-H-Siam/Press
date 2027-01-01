@@ -1,37 +1,38 @@
 import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
-import JobArt from '../art/JobArt';
-import { typeOf, tierFor } from '../data/seed';
+import { tierFor } from '../data/seed';
+import { UNITS, colorOf, paperOf, placeOf, typeOf } from '../data/options';
+import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
-import { bn, budgetText, daysLeft, leftText } from '../lib/format';
-import { TierTag } from './Bits';
+import { daysLeft } from '../lib/format';
+import { TILT } from './Bits';
 
-export default function TenderCard({ t, preview = false }) {
+export default function TenderCard({ t, i = 0, lead = false, preview = false, className = '' }) {
   const { bids, role, myTier } = useStore();
-  const type = typeOf(t.type);
-  const tier = tierFor(t.max);
-  const count = bids.filter((b) => b.tender === t.id).length;
-  const locked = role === 'press' && tier > myTier;
+  const { L, tx, qty, budget, left, bidCount } = useLang();
+  const count = preview ? 0 : bids.filter((b) => b.tender === t.id).length;
+  const locked = role === 'press' && tierFor(t.max) > myTier;
+  const fill = typeOf(t.type).fill;
   const urgent = t.deadline && daysLeft(t.deadline) <= 4;
   const Box = preview ? 'div' : Link;
 
   return (
-    <Box to={preview ? undefined : `/tenders/${t.id}`} className="sheet group flex h-full flex-col overflow-hidden transition-shadow hover:shadow-[6px_6px_0_var(--color-ink)]">
-      <div className={`${type.bg} relative`}>
-        <JobArt type={t.art ?? t.type} className="mx-auto h-[170px] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none" />
-        <span className={`tag absolute top-3 right-3 ${urgent ? 'bg-ink text-white' : 'bg-white'}`}>
-          {t.status === 'awarded' ? 'কাজ দেওয়া হয়েছে' : t.deadline ? leftText(t.deadline) : 'শেষ দিন'}
-        </span>
+    <Box to={preview ? undefined : `/tenders/${t.id}`} style={{ '--tilt': `${preview ? 0 : TILT[i % TILT.length]}deg` }}
+      className={`fill fill-${fill} tilt cq relative flex min-h-[320px] flex-col p-5 ${lead ? 'sm:p-8' : ''} ${preview ? '' : 'lift'} ${className}`}>
+      <h3 className={lead ? 'text-2xl' : 'text-xl'}>{L(t.title) || tx('কাজের নাম', 'Job name')}</h3>
+      <span className={`tag absolute -top-5 right-4 rotate-2 border-4 border-white ${urgent && fill !== 'lime' ? 'bg-accent-2 text-ink' : 'bg-ink text-paper'}`}>
+        {t.status === 'awarded' ? tx('দেওয়া হয়েছে', 'Awarded') : t.deadline ? left(t.deadline) : tx('শেষ দিন', 'Deadline')}
+      </span>
+      <p className="quiet mt-1 text-sm">{L(t.buyer)}, {L(placeOf(t.place))}</p>
+      <div className="my-auto py-5">
+        <p className="figure" style={{ '--fit': lead ? '21cqw' : '17cqw' }}>{t.qty ? qty(t.qty) : tx('কত', 'How many')}</p>
+        <p>{L(UNITS[t.unit])}</p>
       </div>
-      <div className="flex flex-1 flex-col p-5">
-        <p className="text-[15px] text-soft">{t.buyer}, {t.place}</p>
-        <h3 className="mt-1 text-[22px]">{t.title || 'কাজের নাম'}</h3>
-        <p className="mt-2 text-[15px]">{[t.size, t.paper, t.colors].filter(Boolean).join(' · ')}</p>
-        <p className="mt-auto pt-5 font-display text-[24px] leading-tight font-bold">{t.max ? budgetText(t) : 'বাজেট'}</p>
-        <div className="mt-1 flex items-center justify-between gap-3">
-          <span className="text-[15px] text-soft">{!preview && count ? `${bn(count)}টা দর এসেছে` : 'এখনো দর আসেনি'}</span>
-          <span className="inline-flex flex-none items-center gap-1.5">{locked && <Lock className="size-4" aria-label="আপনার ধাপে খোলা নেই" />}<TierTag level={tier} /></span>
-        </div>
+      <p className="text-sm">{L(paperOf(t.paper))}</p>
+      <p className="text-sm">{L(colorOf(t.colors))}</p>
+      <div className="dash mt-4 flex flex-wrap items-baseline justify-between gap-x-3 pt-3">
+        <p className={`font-bold ${lead ? 'text-xl' : 'text-lg'}`}>{t.max ? budget(t) : tx('বাজেট', 'Budget')}</p>
+        <p className="quiet inline-flex items-center gap-1.5 text-sm">{locked && <Lock className="size-4" aria-label={tx('আপনার ধাপে খোলা নেই', 'Not open at your level')} />}{bidCount(count)}</p>
       </div>
     </Box>
   );

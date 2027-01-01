@@ -1,0 +1,19 @@
+html, body { overflow-x: clip; }
+html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-3xl); }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+::selection { background: var(--color-accent-2); color: var(--color-ink); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
+a { text-underline-offset: 0.2em; }
+h1, h2, h3, .display { font-family: var(--font-display); font-weight: 800; font-stretch: 125%; font-synthesis: none; letter-spacing: 0.005em; line-height: 1.04; overflow-wrap: break-word; min-width: 0; text-wrap: balance; }
+/* বাংলার মাত্রা আর কারের জন্য উপরে নিচে বেশি জায়গা লাগে */
+:lang(bn) :is(h1, h2, h3, .display) { line-height: 1.22; letter-spacing: 0; }
+h1 { font-size: var(--text-display); max-width: 20ch; }
+h2 { font-size: var(--text-section); max-width: 26ch; }
+h3 { font-size: var(--text-title); max-width: 40ch; }
+p { text-wrap: pretty; }
+button, [role='button'], summary { cursor: pointer; }
+svg { display: block; }
+table, dd, .num { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

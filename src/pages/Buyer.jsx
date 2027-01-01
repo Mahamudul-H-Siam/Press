@@ -1,59 +1,62 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import toast from 'react-hot-toast';
+import { Link, useSearchParams } from 'react-router-dom';
 import BidTable from '../components/BidTable';
-import JobArt from '../art/JobArt';
 import { Figures, PageHead } from '../components/Bits';
-import { BUYER, pressOf, typeOf } from '../data/seed';
+import { BUYER, pressOf } from '../data/seed';
+import { UNITS, typeOf } from '../data/options';
+import { useLang } from '../i18n/Lang';
 import { bidUnit, isOpen, useStore } from '../store/Store';
-import { bn, budgetText, lakh, leftText } from '../lib/format';
 
 export default function Buyer() {
   const { tenders, bids, questions, shortlist, award } = useStore();
+  const { tx, L, n, qty, budget, lakh, left, bidCount } = useLang();
+  const [params, setParams] = useSearchParams();
   const mine = tenders.filter((t) => t.buyerId === BUYER.id);
-  const [pick, setPick] = useState(null);
-  const t = mine.find((x) => x.id === pick) ?? mine[0];
+  const t = mine.find((x) => x.id === params.get('job')) ?? mine[0];
   const of = (id) => bids.filter((b) => b.tender === id);
   const winner = of(t.id).find((b) => b.status === 'won');
   const ids = mine.map((x) => x.id);
   const waiting = questions.filter((q) => ids.includes(q.tender) && !q.a);
 
   return (
-    <>
-      <PageHead title={BUYER.name} bg="bg-sky" side={<Link to="/buyer/post-tender" className="btn">নতুন টেন্ডার দিন</Link>}>আপনার দেওয়া কাজ আর আসা দর।</PageHead>
+    <div className="app">
+      <PageHead title={L(BUYER.name)} side={<Link to="/buyer/post-tender" className="btn btn-main">{tx('নতুন টেন্ডার দিন', 'Post a new tender')}</Link>}>{tx('আপনার দেওয়া কাজ আর আসা দর।', 'Your jobs and the bids on them.')}</PageHead>
       <div className="wrap space-y-12 py-10">
         <Figures items={[
-          ['খোলা টেন্ডার', bn(mine.filter(isOpen).length)],
-          ['মোট দর এসেছে', bn(mine.reduce((n, x) => n + of(x.id).length, 0))],
-          ['কাজ দেওয়া হয়েছে', bn(mine.filter((x) => x.status === 'awarded').length)],
-          ['উত্তর বাকি', bn(waiting.length)],
+          [tx('খোলা টেন্ডার', 'Open tenders'), n(mine.filter(isOpen).length)],
+          [tx('মোট দর এসেছে', 'Bids received'), n(mine.reduce((c, x) => c + of(x.id).length, 0))],
+          [tx('কাজ দেওয়া হয়েছে', 'Jobs awarded'), n(mine.filter((x) => x.status === 'awarded').length)],
+          [tx('উত্তর বাকি', 'Questions to answer'), n(waiting.length)],
         ]} />
         {waiting.length > 0 && (
-          <p className="bg-yellow p-4">{waiting[0].by} প্রশ্ন করেছে: “{waiting[0].q}” <Link className="font-semibold underline underline-offset-4" to={`/tenders/${waiting[0].tender}`}>উত্তর দিন</Link></p>
+          <p className="rounded-card bg-accent-2 p-5">{tx(`${L(waiting[0].by)} প্রশ্ন করেছে: “${L(waiting[0].q)}”`, `${L(waiting[0].by)} asked: “${L(waiting[0].q)}”`)} <Link className="font-bold underline" to={`/tenders/${waiting[0].tender}`}>{tx('উত্তর দিন', 'Answer')}</Link></p>
         )}
         <section>
-          <h2 className="text-[30px]">আমার টেন্ডার</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <h2>{tx('আমার টেন্ডার', 'My tenders')}</h2>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {mine.map((x) => (
-              <button key={x.id} aria-pressed={x.id === t.id} onClick={() => setPick(x.id)} className={`flex items-center gap-4 rounded-sheet border-2 bg-white p-3 text-left ${x.id === t.id ? 'border-ink' : 'border-line hover:border-ink'}`}>
-                <span className={`${typeOf(x.type).bg} flex-none`}><JobArt type={x.type} className="h-[72px] w-[96px]" /></span>
-                <span>
-                  <span className="block font-display text-[19px] leading-tight font-bold">{x.title}</span>
-                  <span className="text-[15px] text-soft">{bn(of(x.id).length)}টা দর, {x.status === 'awarded' ? 'কাজ দেওয়া হয়েছে' : leftText(x.deadline)}</span>
-                </span>
+              <button key={x.id} type="button" aria-pressed={x.id === t.id} onClick={() => setParams({ job: x.id }, { replace: true })}
+                className={`fill fill-${typeOf(x.type).fill} lift p-4 text-left ${x.id === t.id ? 'outline-3 outline-offset-2 outline-accent' : ''}`}>
+                <span className="block font-bold">{L(x.title)}</span>
+                <span className="display my-2 block text-2xl">{qty(x.qty)}</span>
+                <span className="block text-sm">{x.status === 'awarded' ? tx('কাজ দেওয়া হয়েছে', 'Awarded') : left(x.deadline)}, {bidCount(of(x.id).length)}</span>
               </button>
             ))}
           </div>
         </section>
         <section>
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <div><h2 className="text-[30px]">{t.title}</h2><p className="mt-2">বাজেট {budgetText(t)}</p></div>
-            <Link to={`/tenders/${t.id}`} className="font-semibold text-blue underline underline-offset-4">কাজের পাতা দেখুন</Link>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div><h2>{L(t.title)}</h2><p className="mt-2">{n(t.qty)} {L(UNITS[t.unit])}, {tx('বাজেট', 'budget')} {budget(t)}</p></div>
+            <Link to={`/tenders/${t.id}`} className="link">{tx('কাজের পাতা দেখুন', 'Open the job page')}</Link>
           </div>
-          {winner && <p className="mb-4 bg-blue p-5 text-[20px] text-white">কাজ পেয়েছে <strong>{pressOf(winner.press).name}</strong>, {lakh(bidUnit(winner) * t.qty)} টাকায়। পুরো টাকা যাবে সরাসরি প্রেসে।</p>}
-          <BidTable tender={t} bids={of(t.id)} onShortlist={(b) => shortlist(b.id)} onAward={(b) => { award(t.id, b.id); toast(`কাজ পেয়েছে ${pressOf(b.press).name}`); }} />
+          {winner && (
+            <div className="fill fill-pink slap mb-6 p-6">
+              <p className="display text-2xl">{tx(`কাজ পেয়েছে ${L(pressOf(winner.press).name)}`, `${L(pressOf(winner.press).name)} won the job`)}</p>
+              <p className="mt-2 text-lg">{tx(`${lakh(bidUnit(winner) * t.qty)} টাকার পুরোটাই যাবে সরাসরি প্রেসে।`, `All ${lakh(bidUnit(winner) * t.qty)} goes straight to the press.`)}</p>
+            </div>
+          )}
+          <BidTable tender={t} bids={of(t.id)} onShortlist={(b) => shortlist(b.id)} onAward={(b) => award(t.id, b.id)} />
         </section>
       </div>
-    </>
+    </div>
   );
 }

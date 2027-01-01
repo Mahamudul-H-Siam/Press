@@ -1,30 +1,35 @@
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { PageHead } from '../components/Bits';
 import { TIERS } from '../data/seed';
-import { taka } from '../lib/format';
-
-const BG = { 1: 'bg-white border-2 border-ink', 2: 'bg-yellow border-2 border-yellow', 3: 'bg-ink text-white border-2 border-ink' };
+import { useLang } from '../i18n/Lang';
 
 export default function Pricing() {
+  const { tx, L, taka } = useLang();
   return (
-    <>
-      <PageHead title="প্রেসের তিন ধাপ">ধাপ ঠিক হয় মেশিন আর অভিজ্ঞতা দেখে। মাসের ফি দিলেই উপরের ধাপ মেলে না, আগে যাচাই পাস করতে হয়।</PageHead>
-      <div className="wrap grid gap-6 py-12 sm:py-16 lg:grid-cols-3">
-        {TIERS.map((t) => (
-          <section key={t.level} className={`flex flex-col rounded-sheet p-6 sm:p-8 ${BG[t.level]}`}>
-            <h2 className="text-[28px]">{t.name}</h2>
-            <p className="text-[18px] font-semibold">{t.range}</p>
-            <p className="mt-5 font-display text-[46px] leading-none font-extrabold">{t.fee ? taka(t.fee) : 'ফ্রি'}</p>
-            <p className="mt-1">{t.fee ? 'প্রতি মাসে' : 'সব সময়'}</p>
-            <ul className="mt-6 space-y-2.5">
-              {t.gets.map((g) => <li key={g} className="flex gap-2.5"><Check className="mt-1 size-5 flex-none" aria-hidden="true" />{g}</li>)}
-            </ul>
-            <p className="mt-5 mb-6 text-[16px]">{t.who}</p>
-            <Link to="/register?role=press" className={`btn mt-auto ${t.level === 3 ? 'btn-white' : ''}`}>এই ধাপে নিবন্ধন</Link>
-          </section>
-        ))}
+    <div className="wrap pt-16 pb-[var(--section-gap)] sm:pt-24">
+      <div className="grid items-end gap-8 lg:grid-cols-[7fr_5fr] lg:gap-16">
+        <h1>{tx('প্রেসের তিন ধাপ', 'Three press levels')}</h1>
+        <p className="lead">{tx('শুধু ফি দিলেই উপরের ধাপ মেলে না। আগে মেশিন আর অভিজ্ঞতার যাচাই পাস করতে হয়।', 'Paying the fee is not enough to move up. Your machines and experience are checked first.')}</p>
       </div>
-    </>
+      <ul className="mt-14 space-y-8">
+        {TIERS.map((t, i) => (
+          <li key={t.level} className={`fill fill-${t.fill} tilt grid gap-8 p-6 sm:p-10 lg:grid-cols-[5fr_4fr_auto] lg:items-center`} style={{ '--tilt': `${[-0.6, 0.5, -0.8][i]}deg` }}>
+            <div>
+              <h2 className="text-title">{L(t.name)}</h2>
+              <p className="display mt-3 text-section">{t.fee ? taka(t.fee) : tx('ফ্রি', 'Free')}</p>
+              <p>{t.fee ? tx('প্রতি মাসে', 'a month') : tx('সব সময়', 'always')}</p>
+            </div>
+            <div>
+              <p className="text-lg font-bold">{L(t.range)}</p>
+              <ul className="mt-3 space-y-2">
+                {t.gets.map((g) => <li key={g.en} className="flex gap-2.5"><Check className="mt-1 size-5 flex-none" aria-hidden="true" />{L(g)}</li>)}
+              </ul>
+              <p className="quiet mt-4 text-sm">{L(t.who)}</p>
+            </div>
+            <Link to="/register?role=press" className={`btn ${t.level === 3 ? 'btn-light' : 'btn-solid'}`}>{tx('এই ধাপে নিবন্ধন', 'Register at this level')}</Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

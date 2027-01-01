@@ -1,27 +1,32 @@
 import { Check, X } from 'lucide-react';
-import { pressOf, MY_PRESS, TIERS, tierFor, typeOf } from '../data/seed';
+import { pressOf, MY_PRESS, TIERS, tierFor } from '../data/seed';
+import { finishOf, typeOf } from '../data/options';
+import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 
 // প্রেসের প্রোফাইল আর টেন্ডারের স্পেক নিয়ম মেনে মেলায়। পরে এখানে এআই বসবে।
 export default function FitCheck({ t }) {
   const { myTier } = useStore();
+  const { tx, L, list } = useLang();
   const me = pressOf(MY_PRESS);
   const need = tierFor(t.max);
   const missing = t.finishes.filter((f) => !me.finishes.includes(f));
+  const does = me.types.includes(t.type);
+  const names = (ids) => list(ids.map(finishOf));
   const checks = [
-    [need <= myTier, `${TIERS[need - 1].name} ধাপের কাজ`, `আপনার ধাপ: ${TIERS[myTier - 1].name}`],
-    [me.types.includes(t.type), typeOf(t.type).label, me.types.includes(t.type) ? 'এই ধরনের কাজ আপনি করেন' : 'আপনার প্রোফাইলে এই ধরনের কাজ নেই'],
-    [!missing.length, t.finishes.join(', '), missing.length ? `বাইরে করাতে হবে: ${missing.join(', ')}` : 'সব ফিনিশিং আপনার মেশিনেই হবে'],
+    [need <= myTier, tx(`${L(TIERS[need - 1].name)} ধাপের কাজ`, `${L(TIERS[need - 1].name)} level job`), tx(`আপনার ধাপ: ${L(TIERS[myTier - 1].name)}`, `Your level: ${L(TIERS[myTier - 1].name)}`)],
+    [does, L(typeOf(t.type)), does ? tx('এই ধরনের কাজ আপনি করেন', 'You do this kind of work') : tx('আপনার প্রোফাইলে এই ধরনের কাজ নেই', 'This kind of work is not in your profile')],
+    [!missing.length, names(t.finishes) || tx('ফিনিশিং লাগবে না', 'No finishing needed'), missing.length ? tx(`বাইরে করাতে হবে: ${names(missing)}`, `To send out: ${names(missing)}`) : tx('সব ফিনিশিং আপনার মেশিনেই হবে', 'Your machines can do all of it')],
   ];
-  const ok = checks.filter(([c]) => c).length;
+  const ok = checks.every(([c]) => c);
   return (
-    <div className="bg-sky p-5 sm:p-6">
-      <h3 className="text-[24px]">{ok === 3 ? 'এই কাজ আপনার প্রেস পারবে' : 'দর দেওয়ার আগে এগুলো দেখুন'}</h3>
+    <div className={`fill ${ok ? 'fill-lime' : 'fill-white'} p-5 sm:p-6`}>
+      <h2>{ok ? tx('এই কাজ আপনার প্রেস পারবে', 'Your press can do this job') : tx('দর দেওয়ার আগে এগুলো দেখুন', 'Check these before you bid')}</h2>
       <ul className="mt-4 space-y-3">
         {checks.map(([good, title, sub]) => (
           <li key={title} className="flex gap-3">
-            <span className={`mt-0.5 grid size-6 flex-none place-items-center rounded-full ${good ? 'bg-blue text-white' : 'bg-hot text-ink'}`}>{good ? <Check className="size-4" aria-label="মিলেছে" /> : <X className="size-4" aria-label="মেলেনি" />}</span>
-            <span><span className="font-semibold">{title}</span><br />{sub}</span>
+            <span className={`mt-0.5 grid size-7 flex-none place-items-center rounded-full ${good ? 'bg-ink text-paper' : 'bg-accent text-accent-ink'}`}>{good ? <Check className="size-4" aria-label={tx('মিলেছে', 'Match')} /> : <X className="size-4" aria-label={tx('মেলেনি', 'No match')} />}</span>
+            <span><span className="font-bold">{title}</span><br />{sub}</span>
           </li>
         ))}
       </ul>

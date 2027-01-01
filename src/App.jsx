@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, MemoryRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { LangProvider } from './i18n/Lang';
 import { StoreProvider, useStore } from './store/Store';
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -38,12 +39,13 @@ function As({ role, children }) {
 
 export default function App() {
   return (
+    <LangProvider>
     <StoreProvider>
       <Router>
         <ScrollTop />
         <Toaster
           position="bottom-center"
-          toastOptions={{ style: { background: '#14177a', color: '#fff', borderRadius: 6, fontSize: 16 }, iconTheme: undefined }}
+          toastOptions={{ style: { background: 'var(--color-ink)', color: 'var(--color-paper)', border: '4px solid var(--color-white)', borderRadius: 'var(--radius-pill)', fontWeight: 700 } }}
         />
         <div className="flex min-h-screen flex-col">
           <Header />
@@ -67,5 +69,6 @@ export default function App() {
         </div>
       </Router>
     </StoreProvider>
+    </LangProvider>
   );
 }

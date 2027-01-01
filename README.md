@@ -10,11 +10,14 @@ tenders or third-party middlemen.
 Help printing companies find tenders and bid for work directly.
 
 ## Current Status
-Front-end demo in Bangla, using sample data kept in the browser. All company and press names are fictional.
+Front-end demo in Bangla and English (switch in the header), using sample data kept in the browser. All company and press names are fictional.
 - Printing job list, job ticket, sealed bids with a cost breakdown, questions and answers
 - Three press tiers by job budget: up to 10 lakh, 10 to 50 lakh, above 50 lakh taka
 - Company, press and admin dashboards that share the same data, so a posted job can be bid on and awarded
 - Machine fit check is rule based (not connected to a real AI yet)
+
+## Two Languages
+Page text is written in pairs with `tx('বাংলা', 'English')`, and sample data holds `{ bn, en }`. See `src/i18n/Lang.jsx`.
 
 ## Tech Stack
 React, Vite, Tailwind CSS, React Router
