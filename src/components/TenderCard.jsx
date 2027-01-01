@@ -1,94 +1,39 @@
-import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Calendar, DollarSign, Clock, FileText, ArrowRight, Tag } from 'lucide-react';
-import VerificationBadge from './VerificationBadge';
+import { Lock } from 'lucide-react';
+import { tierFor } from '../data/seed';
+import { UNITS, colorOf, paperOf, placeOf, typeOf } from '../data/options';
+import { useLang } from '../i18n/Lang';
+import { useStore } from '../store/Store';
+import { daysLeft } from '../lib/format';
+import { TILT } from './Bits';
 
-export default function TenderCard({ tender }) {
-  const isUrgent = new Date(tender.deadline) - new Date() < 1000 * 60 * 60 * 24 * 10; // less than 10 days
+export default function TenderCard({ t, i = 0, lead = false, preview = false, className = '' }) {
+  const { bids, role, myTier } = useStore();
+  const { L, tx, qty, budget, left, bidCount } = useLang();
+  const count = preview ? 0 : bids.filter((b) => b.tender === t.id).length;
+  const locked = role === 'press' && tierFor(t.max) > myTier;
+  const fill = typeOf(t.type).fill;
+  const urgent = t.deadline && daysLeft(t.deadline) <= 4;
+  const Box = preview ? 'div' : Link;
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200/80 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between overflow-hidden group">
-      <div className="p-5">
-        
-        {/* Top Header */}
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 font-bold text-xs flex items-center justify-center border border-blue-100">
-              {tender.buyer.logo}
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs font-semibold text-gray-700">{tender.buyer.name}</span>
-                {tender.buyer.verified && <VerificationBadge size="xs" text="Verified" />}
-              </div>
-              <span className="text-[11px] text-gray-500">{tender.categoryLabel}</span>
-            </div>
-          </div>
-
-          <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
-            tender.status === 'open' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-gray-100 text-gray-600'
-          }`}>
-            {tender.status === 'open' ? 'Open for Bids' : tender.status}
-          </span>
-        </div>
-
-        {/* Title */}
-        <Link to={`/tenders/${tender.id}`} className="block group-hover:text-blue-700 transition">
-          <h3 className="text-base font-bold text-gray-900 leading-snug mb-2 line-clamp-2">
-            {tender.title}
-          </h3>
-        </Link>
-
-        {/* Description snippet */}
-        <p className="text-xs text-gray-600 line-clamp-2 mb-4">
-          {tender.description}
-        </p>
-
-        {/* Tags */}
-        <div className="flex flex-wrap gap-1.5 mb-4">
-          {tender.tags.slice(0, 3).map((tag, idx) => (
-            <span key={idx} className="bg-gray-100 text-gray-600 text-[11px] px-2 py-0.5 rounded-md flex items-center gap-1">
-              <Tag className="w-2.5 h-2.5 text-gray-400" />
-              {tag}
-            </span>
-          ))}
-        </div>
-
-        {/* Details Grid */}
-        <div className="grid grid-cols-2 gap-2 text-xs text-gray-600 pt-3 border-t border-gray-100">
-          <div className="flex items-center gap-1.5">
-            <DollarSign className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-            <span className="font-semibold text-gray-800 truncate">{tender.budget}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
-            <span className="truncate">{tender.location}</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-            <span className={isUrgent ? 'text-amber-700 font-semibold' : ''}>
-              Deadline: {tender.deadline}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-            <span>{tender.bidsCount} Bids Submitted</span>
-          </div>
-        </div>
-
+    <Box to={preview ? undefined : `/tenders/${t.id}`} style={{ '--tilt': `${preview ? 0 : TILT[i % TILT.length]}deg` }}
+      className={`fill fill-${fill} tilt cq relative flex min-h-[320px] flex-col p-5 ${lead ? 'sm:p-8' : ''} ${preview ? '' : 'lift'} ${className}`}>
+      <h3 className={lead ? 'text-2xl' : 'text-xl'}>{L(t.title) || tx('কাজের নাম', 'Job name')}</h3>
+      <span className={`tag absolute -top-5 right-4 rotate-2 border-4 border-white ${urgent && fill !== 'lime' ? 'bg-accent-2 text-ink' : 'bg-ink text-paper'}`}>
+        {t.status === 'awarded' ? tx('দেওয়া হয়েছে', 'Awarded') : t.deadline ? left(t.deadline) : tx('শেষ দিন', 'Deadline')}
+      </span>
+      <p className="quiet mt-1 text-sm">{L(t.buyer)}, {L(placeOf(t.place))}</p>
+      <div className="my-auto py-5">
+        <p className="figure" style={{ '--fit': lead ? '21cqw' : '17cqw' }}>{t.qty ? qty(t.qty) : tx('কত', 'How many')}</p>
+        <p>{L(UNITS[t.unit])}</p>
       </div>
-
-      {/* Footer link */}
-      <div className="px-5 py-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center">
-        <span className="text-[11px] text-gray-400">ID: {tender.id}</span>
-        <Link
-          to={`/tenders/${tender.id}`}
-          className="text-xs font-semibold text-blue-700 hover:text-blue-900 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
-        >
-          View Details & Bid
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+      <p className="text-sm">{L(paperOf(t.paper))}</p>
+      <p className="text-sm">{L(colorOf(t.colors))}</p>
+      <div className="dash mt-4 flex flex-wrap items-baseline justify-between gap-x-3 pt-3">
+        <p className={`font-bold ${lead ? 'text-xl' : 'text-lg'}`}>{t.max ? budget(t) : tx('বাজেট', 'Budget')}</p>
+        <p className="quiet inline-flex items-center gap-1.5 text-sm">{locked && <Lock className="size-4" aria-label={tx('আপনার ধাপে খোলা নেই', 'Not open at your level')} />}{bidCount(count)}</p>
       </div>
-    </div>
+    </Box>
   );
 }

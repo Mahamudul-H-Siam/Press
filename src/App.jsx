@@ -1,11 +1,10 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, MemoryRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-
-import { AuthProvider } from './context/AuthContext';
-import Navbar from './components/Navbar';
+import { LangProvider } from './i18n/Lang';
+import { StoreProvider, useStore } from './store/Store';
+import Header from './components/Header';
 import Footer from './components/Footer';
-
 import Home from './pages/Home';
 import Tenders from './pages/Tenders';
 import TenderDetail from './pages/TenderDetail';
@@ -13,19 +12,43 @@ import Pricing from './pages/Pricing';
 import About from './pages/About';
 import Login from './pages/Login';
 import Register from './pages/Register';
+import Buyer from './pages/Buyer';
+import PostTender from './pages/PostTender';
+import Supplier from './pages/Supplier';
+import Admin from './pages/Admin';
 
-import BuyerDashboard from './pages/buyer/BuyerDashboard';
-import SupplierDashboard from './pages/supplier/SupplierDashboard';
-import AdminDashboard from './pages/admin/AdminDashboard';
+// একটা ফাইলের প্রিভিউতে URL বদলানো যায় না, তাই সেখানে মেমরি রাউটার।
+const Router = import.meta.env.MODE === 'preview-file' ? MemoryRouter : BrowserRouter;
+
+function ScrollTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+  return null;
+}
+
+// ড্যাশবোর্ডের লিংকে সরাসরি এলে সেই ভূমিকা নিজে থেকেই বসে যায়।
+function As({ role, children }) {
+  const { setRole } = useStore();
+  useEffect(() => {
+    setRole(role);
+  }, [role, setRole]);
+  return children;
+}
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <div className="min-h-screen flex flex-col bg-slate-50 text-gray-900 selection:bg-teal-500 selection:text-white">
-          <Toaster position="top-right" />
-          <Navbar />
-          
+    <LangProvider>
+    <StoreProvider>
+      <Router>
+        <ScrollTop />
+        <Toaster
+          position="bottom-center"
+          toastOptions={{ style: { background: 'var(--color-ink)', color: 'var(--color-paper)', border: '4px solid var(--color-white)', borderRadius: 'var(--radius-pill)', fontWeight: 700 } }}
+        />
+        <div className="flex min-h-screen flex-col">
+          <Header />
           <main className="flex-1">
             <Routes>
               <Route path="/" element={<Home />} />
@@ -35,20 +58,17 @@ export default function App() {
               <Route path="/about" element={<About />} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
-              
-              {/* Dashboards */}
-              <Route path="/buyer/*" element={<BuyerDashboard />} />
-              <Route path="/supplier/*" element={<SupplierDashboard />} />
-              <Route path="/admin/*" element={<AdminDashboard />} />
-
-              {/* Fallback */}
+              <Route path="/buyer" element={<As role="buyer"><Buyer /></As>} />
+              <Route path="/buyer/post-tender" element={<As role="buyer"><PostTender /></As>} />
+              <Route path="/supplier" element={<As role="press"><Supplier /></As>} />
+              <Route path="/admin" element={<As role="admin"><Admin /></As>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
-
           <Footer />
         </div>
-      </BrowserRouter>
-    </AuthProvider>
+      </Router>
+    </StoreProvider>
+    </LangProvider>
   );
 }

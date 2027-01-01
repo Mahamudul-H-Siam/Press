@@ -1,0 +1,26 @@
+import { useLang } from '../i18n/Lang';
+
+const STEPS = [
+  ['কোম্পানি কাজ দেয়', 'The company posts', 'মাপ, কাগজ, রঙ, পরিমাণ আর ডেলিভারির জায়গা এক ফর্মে।', 'Size, paper, colours, quantity and delivery place in one form.', -2, 'white'],
+  ['প্রেস দর দেয়', 'Presses bid', 'খরচ ভেঙে নিজের দর পাঠায়। অন্য প্রেস সেটা দেখে না।', 'Each press sends a cost breakdown. Other presses never see it.', 1.5, 'white'],
+  ['স্যাম্পল মেলে', 'The sample is checked', 'কাগজের GSM আর রঙ কাজ দেওয়ার আগেই মেলানো হয়।', 'Paper GSM and colour are matched before the job is given.', -1, 'white'],
+  ['কাজ শুরু', 'Printing starts', 'পুরো টাকার হিসাব দুজনের সামনেই থাকে।', 'Both sides see where all the money goes.', 2.2, 'pink'],
+];
+
+export default function Steps() {
+  const { tx, n } = useLang();
+  return (
+    <section className="wrap gap-section">
+      <h2>{tx('টেন্ডার থেকে ছাপা, চার ধাপে', 'From tender to print in four steps')}</h2>
+      <ol className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {STEPS.map(([hb, he, pb, pe, tilt, fill], i) => (
+          <li key={he} className={`fill fill-${fill} tilt flex min-h-[280px] flex-col p-5`} style={{ '--tilt': `${tilt}deg` }}>
+            <span className={`display grid size-16 place-items-center rounded-full text-2xl ${fill === 'pink' ? 'bg-white text-ink' : 'bg-accent-2 text-ink'}`} aria-hidden="true">{n(i + 1)}</span>
+            <h3 className="mt-auto pt-8">{tx(hb, he)}</h3>
+            <p className="mt-2">{tx(pb, pe)}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import SizeSheet from '../components/SizeSheet';
+import TenderCard from '../components/TenderCard';
+import { PageHead } from '../components/Bits';
+import { BUYER, TIERS, tierFor } from '../data/seed';
+import { COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS } from '../data/options';
+import { useLang } from '../i18n/Lang';
+import { useStore } from '../store/Store';
+import { inDays, num } from '../lib/format';
+
+export default function PostTender() {
+  const { addTender } = useStore();
+  const { tx, L, list } = useLang();
+  const go = useNavigate();
+  const [f, setF] = useState({
+    type: 'carton', title: '', qty: '', size: '', paper: 'card300', colors: '4/0', finishes: [],
+    proof: 'print', min: '', max: '', place: 'dhaka', deadline: inDays(10), note: '',
+  });
+  const on = (k) => (e) => setF({ ...f, [k]: e.target.value });
+  const t = { ...f, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: BUYER.name };
+  const toggle = (x) => setF({ ...f, finishes: f.finishes.includes(x) ? f.finishes.filter((y) => y !== x) : [...f.finishes, x] });
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (!t.qty) return toast(tx('কত পিস লাগবে লিখুন', 'Enter how many pieces you need'));
+    if (!t.min || t.max < t.min) return toast(tx('বাজেটের দুই ঘর ঠিক করে লিখুন', 'Check the two budget fields'));
+    const id = addTender(t);
+    toast(tx('টেন্ডার খোলা হয়েছে', 'Your tender is open'));
+    go(`/tenders/${id}`);
+  };
+
+  const input = (k, label, props) => <div><label className="label" htmlFor={`p-${k}`}>{label}</label><input id={`p-${k}`} className="field" value={f[k]} onChange={on(k)} required {...props} /></div>;
+  const select = (k, label, opts) => <div><label className="label" htmlFor={`p-${k}`}>{label}</label><select id={`p-${k}`} className="field" value={f[k]} onChange={on(k)}>{opts.map((o) => <option key={o.id} value={o.id}>{L(o)}</option>)}</select></div>;
+  const legend = (text) => <legend className="display mb-4 text-xl">{text}</legend>;
+
+  return (
+    <div className="app">
+      <PageHead title={tx('কী ছাপাতে চান?', 'What do you need printed?')}>{tx('যত পরিষ্কার লিখবেন, দর তত ঠিকঠাক আসবে।', 'The clearer the details, the closer the bids.')}</PageHead>
+      <div className="wrap grid gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
+        <form onSubmit={submit} className="space-y-12">
+          <fieldset>
+            {legend(tx('কাজ', 'The job'))}
+            <div className="mb-5 flex flex-wrap gap-2">{JOB_TYPES.map((j) => <button type="button" key={j.id} className="chip" aria-pressed={f.type === j.id} onClick={() => setF({ ...f, type: j.id })}>{L(j)}</button>)}</div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {input('title', tx('কাজের নাম', 'Job name'), { placeholder: tx('যেমন: চায়ের প্যাকেট', 'For example: tea boxes') })}
+              {input('qty', tx('কত পিস', 'How many pieces'), { inputMode: 'numeric', placeholder: tx('৫০০০০', '50000') })}
+            </div>
+          </fieldset>
+          <fieldset>
+            {legend(tx('কাগজ ও ছাপা', 'Paper and printing'))}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {input('size', tx('মাপ', 'Size'), { placeholder: tx('১০ × ৭ × ৪ সেমি', '10 × 7 × 4 cm') })}
+              {select('paper', tx('কাগজ', 'Paper'), PAPERS)}
+              {select('colors', tx('রঙ', 'Colours'), COLORS)}
+              {select('proof', tx('আগে কী দেখতে চান', 'What to see first'), PROOFS)}
+            </div>
+            <p className="label mt-5">{tx('ফিনিশিং', 'Finishing')}</p>
+            <div className="flex flex-wrap gap-2">{FINISHES.map((x) => <button type="button" key={x.id} className="chip" aria-pressed={f.finishes.includes(x.id)} onClick={() => toggle(x.id)}>{L(x)}</button>)}</div>
+          </fieldset>
+          <fieldset>
+            {legend(tx('বাজেট ও সময়', 'Budget and time'))}
+            <div className="grid grid-cols-2 items-end gap-4">
+              {input('min', tx('সবচেয়ে কম (লাখ টাকা)', 'Lowest (lakh taka)'), { inputMode: 'decimal', placeholder: tx('৪', '4') })}
+              {input('max', tx('সবচেয়ে বেশি (লাখ টাকা)', 'Highest (lakh taka)'), { inputMode: 'decimal', placeholder: tx('৬', '6') })}
+              {select('place', tx('কোথায় পৌঁছাবে', 'Deliver to'), PLACES)}
+              {input('deadline', tx('দর নেওয়ার শেষ দিন', 'Last day for bids'), { type: 'date', min: inDays(1) })}
+            </div>
+            {t.max > 0 && <p className="mt-5 rounded-card bg-accent-2 px-5 py-3">{tx('এই বাজেটে দর দিতে পারবে:', 'Presses that can bid at this budget:')} <strong>{list(TIERS.slice(tierFor(t.max) - 1).map((x) => x.name))}</strong></p>}
+            <label className="label mt-5" htmlFor="p-note">{tx('আর কিছু জানানোর আছে?', 'Anything else?')}</label>
+            <textarea id="p-note" className="field" rows="3" value={f.note} onChange={on('note')} placeholder={tx('ডেলিভারি কয় ধাপে, ফাইল রেডি কি না, বিশেষ কোনো শর্ত', 'Delivery lots, whether files are ready, special terms')} />
+          </fieldset>
+          <button type="submit" className="btn btn-main">{tx('টেন্ডার খুলুন', 'Open the tender')}</button>
+        </form>
+        <aside>
+          <div className="lg:sticky lg:top-[100px]">
+            <p className="mb-3 font-bold">{tx('প্রেস এভাবে দেখবে', 'How presses will see it')}</p>
+            <TenderCard t={t} preview />
+            <SizeSheet size={f.size} className="mt-8 max-w-[300px]" />
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

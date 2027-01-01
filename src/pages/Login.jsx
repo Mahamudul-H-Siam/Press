@@ -1,98 +1,34 @@
-import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Building2, ShieldCheck, Mail, Lock } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
-import toast from 'react-hot-toast';
+import AuthShell from '../components/AuthShell';
+import { BUYER, MY_PRESS, pressOf } from '../data/seed';
+import { ROLES } from '../data/roles';
+import { useLang } from '../i18n/Lang';
+import { useStore } from '../store/Store';
+
+const WHO = {
+  buyer: [BUYER.name, { bn: 'টেন্ডার দিন, দর মেলান, কাজ দিন', en: 'Post tenders, compare bids, give the job' }],
+  press: [pressOf(MY_PRESS).name, { bn: 'কাজ খুঁজুন, দর দিন, ফল দেখুন', en: 'Find jobs, send bids, see the result' }],
+  admin: [{ bn: 'যাচাই দল', en: 'Checking team' }, { bn: 'নতুন প্রেস আর কোম্পানি যাচাই করুন', en: 'Check new presses and companies' }],
+};
 
 export default function Login() {
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const [role, setRole] = useState('buyer');
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    login(role);
-    toast.success(`Signed in as ${role.toUpperCase()} account`);
-    navigate(`/${role}`);
-  };
-
+  const { setRole } = useStore();
+  const { tx, L } = useLang();
+  const go = useNavigate();
   return (
-    <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
-      <div className="max-w-md w-full bg-white rounded-2xl border border-gray-200/80 p-8 shadow-lg space-y-6">
-        
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-blue-700 to-teal-500 text-white font-bold flex items-center justify-center mx-auto shadow-md">
-            <Building2 className="w-6 h-6" />
-          </div>
-          <h2 className="text-2xl font-bold text-gray-900">Sign in to ProcureHub</h2>
-          <p className="text-xs text-gray-500">Access your procurement dashboard or supplier bids</p>
-        </div>
-
-        {/* Role Selector */}
-        <div className="flex bg-gray-100 p-1 rounded-xl text-xs font-semibold">
-          <button
-            type="button"
-            onClick={() => setRole('buyer')}
-            className={`flex-1 py-2 rounded-lg transition ${role === 'buyer' ? 'bg-white text-blue-900 shadow-xs' : 'text-gray-600'}`}
-          >
-            🏢 Buyer Account
-          </button>
-          <button
-            type="button"
-            onClick={() => setRole('supplier')}
-            className={`flex-1 py-2 rounded-lg transition ${role === 'supplier' ? 'bg-white text-blue-900 shadow-xs' : 'text-gray-600'}`}
-          >
-            ⚡ Supplier Account
-          </button>
-          <button
-            type="button"
-            onClick={() => setRole('admin')}
-            className={`flex-1 py-2 rounded-lg transition ${role === 'admin' ? 'bg-white text-blue-900 shadow-xs' : 'text-gray-600'}`}
-          >
-            🛡️ Admin
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
-          <div>
-            <label className="block text-gray-700 font-semibold mb-1">Corporate Email</label>
-            <div className="relative">
-              <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
-              <input
-                type="email"
-                defaultValue={role === 'buyer' ? 'procurement@abcbank.com' : role === 'supplier' ? 'bids@techvision.com' : 'admin@procurehub.com'}
-                className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 focus:outline-hidden focus:border-blue-500"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-gray-700 font-semibold mb-1">Password</label>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-2.5" />
-              <input
-                type="password"
-                defaultValue="password123"
-                className="w-full pl-9 pr-3 py-2 bg-gray-50 border border-gray-200 rounded-xl text-gray-800 focus:outline-hidden focus:border-blue-500"
-                required
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="w-full py-2.5 bg-gradient-to-r from-blue-700 to-teal-600 hover:from-blue-800 hover:to-teal-700 text-white font-bold rounded-xl text-xs shadow-md transition"
-          >
-            Sign In to Account
-          </button>
-        </form>
-
-        <div className="text-center text-xs text-gray-500 pt-2 border-t border-gray-100">
-          Don't have an account? <Link to="/register" className="text-blue-700 font-semibold hover:underline">Register Business</Link>
-        </div>
-
-      </div>
-    </div>
+    <AuthShell title={tx('কোন দিক থেকে দেখবেন?', 'Which side are you on?')} lead={tx('ডেমোতে পাসওয়ার্ড লাগে না। একটা নমুনা অ্যাকাউন্ট বেছে নিন।', 'The demo needs no password. Pick a sample account.')}>
+      <ul>
+        {Object.entries(WHO).map(([k, [name, what]]) => (
+          <li key={k} className="border-b-2 border-dashed border-rule">
+            <button type="button" onClick={() => { setRole(k); go(ROLES[k].home); }} className="w-full rounded-card px-4 py-5 text-left hover:bg-accent-2">
+              <span className="display block text-title">{L(ROLES[k].label)}</span>
+              <span className="mt-1 block font-bold">{L(name)}</span>
+              <span className="block">{L(what)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-6 px-4">{tx('নতুন হলে', 'New here?')} <Link to="/register" className="link">{tx('নিবন্ধন করুন', 'Register')}</Link></p>
+    </AuthShell>
   );
 }

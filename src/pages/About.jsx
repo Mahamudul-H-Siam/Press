@@ -1,150 +1,52 @@
-import React from 'react';
-import { 
-  Building2, 
-  CheckCircle2, 
-  ShieldCheck, 
-  Target, 
-  TrendingUp, 
-  Users, 
-  ArrowRight,
-  Layers,
-  Award
-} from 'lucide-react';
 import { Link } from 'react-router-dom';
+import Steps from '../components/Steps';
+import CommissionCut from '../components/CommissionCut';
+import { useLang } from '../i18n/Lang';
+
+const ROWS = [
+  [['কাজের খবর', 'Finding the job'], ['চেনাজানা লোকের মাধ্যমে', 'Through people you know'], ['সব কাজ খোলা তালিকায়', 'Every job on an open list']],
+  [['দর কে দেয়', 'Who bids'], ['দালাল, প্রেসের নাম লুকিয়ে', 'The middleman, hiding the press'], ['প্রেস নিজে', 'The press itself']],
+  [['খরচের হিসাব', 'The price'], ['এক থোক টাকা', 'One lump sum'], ['কাগজ, ছাপা, ফিনিশিং আলাদা', 'Paper, printing and finishing apart']],
+  [['কাগজের মান', 'Paper quality'], ['ডেলিভারির পর জানা যায়', 'You find out after delivery'], ['শুরুতেই GSM আর স্যাম্পল মেলানো', 'GSM and sample matched first']],
+];
+const AUDIT = [
+  [['মেশিন', 'Machines'], ['কত রঙের অফসেট, কোন সাইজের শিট, বাঁধাইয়ের লাইন আছে কি না।', 'How many colours, what sheet size, and whether there is a binding line.']],
+  [['কাগজ', 'Paper'], ['প্রথম চালানে GSM মেপে টেন্ডারের সাথে মেলানো।', 'GSM on the first delivery is measured against the tender.']],
+  [['আগের কাজ', 'Past work'], ['একই আকারের কাজ আগে শেষ করার প্রমাণ।', 'Proof of finishing jobs of the same size before.']],
+  [['নিরাপত্তা', 'Security'], ['চেকবই আর পরীক্ষার কাগজের জন্য অনুমোদন আর নিরাপদ গুদাম।', 'A licence and a secure store for cheque books and exam papers.']],
+];
 
 export default function About() {
+  const { tx } = useLang();
+  const press = tx('Press এ', 'On Press');
+  const old = tx('দালাল থাকলে', 'With a middleman');
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
-      
-      {/* Hero Header */}
-      <div className="text-center max-w-3xl mx-auto space-y-4">
-        <span className="text-xs font-bold text-teal-700 bg-teal-50 px-3.5 py-1.5 rounded-full uppercase tracking-wider border border-teal-200">
-          The Marketplace Concept
-        </span>
-        <h1 className="text-3xl sm:text-5xl font-extrabold text-gray-900 leading-tight">
-          A Digital B2B Tender & Service Procurement Marketplace
-        </h1>
-        <p className="text-sm sm:text-base text-gray-600 leading-relaxed">
-          ProcureHub connects organizations needing products, services, construction, IT, and maintenance with verified service providers capable of completing those requirements.
-        </p>
-      </div>
-
-      {/* The Problem & Solution Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-        
-        {/* Buyer Problem */}
-        <div className="bg-rose-50/60 rounded-2xl p-6 sm:p-8 border border-rose-100 space-y-4">
-          <h3 className="text-lg font-bold text-rose-950 flex items-center gap-2">
-            🏢 The Buyer Sourcing Dilemma
-          </h3>
-          <p className="text-xs text-rose-900 leading-relaxed">
-            When a company needs 500 office chairs, CCTV installation, or software development, they traditionally waste days searching Google, sending separate emails/WhatsApp messages, receiving fragmented quotation formats, manually parsing Excel sheets, and negotiating blindly.
-          </p>
-          <div className="text-xs font-semibold text-rose-800 bg-rose-100/80 p-3 rounded-xl">
-            "I need a reliable company to complete this work. Where do I find them?"
+    <>
+      <section className="wrap grid items-end gap-8 pt-16 sm:pt-24 lg:grid-cols-[7fr_5fr] lg:gap-16">
+        <h1>{tx('প্রেস আর কোম্পানি এক টেবিলে', 'Press and company at one table')}</h1>
+        <p className="lead">{tx('বড় কোম্পানির ছাপার কাজ এখন প্রেসে আসে দালালের হাত ঘুরে। কোম্পানি বেশি দেয়, প্রেস কম পায়।', 'Today big print jobs reach a press through a middleman. The company pays more and the press earns less.')}</p>
+      </section>
+      <section className="wrap gap-section-s">
+        <table className="stack w-full text-left text-lg">
+          <thead><tr className="align-bottom"><th className="p-4"><span className="sr-only">{tx('বিষয়', 'Topic')}</span></th><th className="p-4 font-bold whitespace-nowrap">{old}</th><th className="p-4"><span className="fill fill-pink tilt inline-block px-5 py-2 font-bold whitespace-nowrap" style={{ '--tilt': '-3deg' }}>{press}</span></th></tr></thead>
+          <tbody>
+            {ROWS.map(([a, b, c]) => <tr key={a[1]} className="border-t-2 border-ink"><td className="display p-4 text-xl sm:py-6">{tx(...a)}</td><td data-l={old} className="p-4 sm:py-6">{tx(...b)}</td><td data-l={press} className="p-4 font-bold sm:py-6">{tx(...c)}</td></tr>)}
+          </tbody>
+        </table>
+      </section>
+      <CommissionCut />
+      <Steps />
+      <section className="bg-ink text-paper">
+        <div className="wrap gap-section-s grid gap-10 lg:grid-cols-[4fr_8fr] lg:gap-16">
+          <div>
+            <h2>{tx('প্রেস যাচাইয়ে যা দেখা হয়', 'What we check at a press')}</h2>
+            <Link to="/tenders" className="btn btn-light mt-8">{tx('ছাপার কাজ দেখুন', 'See print jobs')}</Link>
           </div>
+          <dl>
+            {AUDIT.map(([h, p]) => <div key={h[1]} className="grid gap-2 border-t-2 border-ink-2 py-6 first:border-0 first:pt-0 sm:grid-cols-[3fr_5fr] sm:items-baseline"><dt className="display text-title text-accent-2">{tx(...h)}</dt><dd className="text-lg">{tx(...p)}</dd></div>)}
+          </dl>
         </div>
-
-        {/* Supplier Problem */}
-        <div className="bg-blue-50/60 rounded-2xl p-6 sm:p-8 border border-blue-100 space-y-4">
-          <h3 className="text-lg font-bold text-blue-950 flex items-center gap-2">
-            ⚡ The Supplier Sourcing Dilemma
-          </h3>
-          <p className="text-xs text-blue-900 leading-relaxed">
-            Thousands of highly capable service providers and contractors have the capacity, workforce, and expertise to complete enterprise work, but rely heavily on personal networks and miss high-value private tenders.
-          </p>
-          <div className="text-xs font-semibold text-blue-800 bg-blue-100/80 p-3 rounded-xl">
-            "I have the capability to do this work. Where do I find customers?"
-          </div>
-        </div>
-
-      </div>
-
-      {/* Differentiation Table */}
-      <div className="bg-white rounded-2xl border border-gray-200/80 p-6 sm:p-8 shadow-xs space-y-6">
-        <div className="max-w-2xl">
-          <h2 className="text-xl font-bold text-gray-900">How ProcureHub is Different</h2>
-          <p className="text-xs text-gray-600 mt-1">
-            Unlike simple tender notification aggregators or official government e-GP portals, ProcureHub focuses on private-sector B2B end-to-end procurement.
-          </p>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-gray-700">
-            <thead className="bg-gray-100 font-bold uppercase text-[11px]">
-              <tr>
-                <th className="p-3">Feature / Capability</th>
-                <th className="p-3">Notification Portals (e.g. BDTender)</th>
-                <th className="p-3 bg-blue-50 text-blue-900">ProcureHub Marketplace</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              <tr>
-                <td className="p-3 font-semibold">Tender Discovery</td>
-                <td className="p-3">✅ Yes</td>
-                <td className="p-3 bg-blue-50/40 font-semibold text-blue-900">✅ Core Feature</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold">Direct Buyer Requirement Posting</td>
-                <td className="p-3">Limited / Secondary</td>
-                <td className="p-3 bg-blue-50/40 font-semibold text-blue-900">✅ Core Feature</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold">Direct Online Bidding</td>
-                <td className="p-3">❌ No</td>
-                <td className="p-3 bg-blue-50/40 font-semibold text-blue-900">✅ Core Feature</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold">Standardized Bid Evaluation</td>
-                <td className="p-3">❌ No</td>
-                <td className="p-3 bg-blue-50/40 font-semibold text-blue-900">✅ Core Feature</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold">Supplier Trade Verification</td>
-                <td className="p-3">Limited</td>
-                <td className="p-3 bg-blue-50/40 font-semibold text-blue-900">✅ Trade License & VAT Verified</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold">AI Eligibility & Matching</td>
-                <td className="p-3">❌ No</td>
-                <td className="p-3 bg-blue-50/40 font-semibold text-blue-900">✅ Integrated AI Assistant</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* The Marketplace Flywheel */}
-      <div className="bg-slate-900 text-white rounded-3xl p-8 sm:p-12 shadow-xl space-y-8">
-        <div className="text-center max-w-xl mx-auto space-y-2">
-          <h2 className="text-2xl font-bold">The Marketplace Flywheel</h2>
-          <p className="text-xs text-slate-400">Network effects driving long-term buyer & supplier value</p>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center text-xs">
-          <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2">
-            <span className="text-xl">🏢</span>
-            <div className="font-bold text-white">More Buyers</div>
-            <div className="text-[11px] text-slate-400">Publish high-value requirements</div>
-          </div>
-          <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2">
-            <span className="text-xl">⚡</span>
-            <div className="font-bold text-teal-300">More Suppliers</div>
-            <div className="text-[11px] text-slate-400">Compete & submit bids</div>
-          </div>
-          <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2">
-            <span className="text-xl">📊</span>
-            <div className="font-bold text-amber-300">Better Choices</div>
-            <div className="text-[11px] text-slate-400">Standardized comparisons</div>
-          </div>
-          <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 space-y-2">
-            <span className="text-xl">🤝</span>
-            <div className="font-bold text-emerald-300">Marketplace Trust</div>
-            <div className="text-[11px] text-slate-400">Verified reputation & ratings</div>
-          </div>
-        </div>
-      </div>
-
-    </div>
+      </section>
+    </>
   );
 }
