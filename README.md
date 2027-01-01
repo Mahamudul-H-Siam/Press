@@ -2,6 +2,8 @@
 
 A tender platform for printing companies in Bangladesh. (In development)
 
+Live demo: https://mahamudul-h-siam.github.io/Press/
+
 ## Problem
 Many printing companies do not find work directly. They depend on
 tenders or third-party middlemen.
@@ -27,6 +29,9 @@ React, Vite, Tailwind CSS, React Router
 npm install
 npm run dev
 ```
+
+## Publishing
+Every push to `main` builds the site and puts it on the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/site.yml`).
 
 ## Planned
 Backend, database, real login and a real AI assistant
