@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/anek-bangla": "^6.0.0",
+    "@fontsource/hind-siliguri": "^6.0.0",
     "@tailwindcss/vite": "^4.3.3",
     "date-fns": "^4.4.0",
     "framer-motion": "^13.2.0",
