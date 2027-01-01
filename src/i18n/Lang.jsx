@@ -1,16 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { makeFormat } from '../lib/format';
 
-const KEY = 'press-lang';
-const first = () => {
-  const asked = new URLSearchParams(window.location.search).get('lang');
-  if (asked === 'en' || asked === 'bn') return asked;
-  try {
-    return localStorage.getItem(KEY) === 'en' ? 'en' : 'bn';
-  } catch {
-    return 'bn';
-  }
-};
+// সাইট প্রতিবার ইংরেজিতে খোলে। বাংলা বেছে নিলে সেটা শুধু ওই বারের জন্য, কোথাও মনে রাখা হয় না।
+// শুধু ?lang=bn দেওয়া লিংক সরাসরি বাংলায় খোলে।
+const first = () => (new URLSearchParams(window.location.search).get('lang') === 'bn' ? 'bn' : 'en');
 
 const Ctx = createContext(null);
 
@@ -21,11 +14,6 @@ export function LangProvider({ children }) {
   useEffect(() => {
     document.documentElement.lang = lang;
     document.title = lang === 'en' ? 'Press: print tenders in Bangladesh' : 'Press: ছাপার কাজের টেন্ডার';
-    try {
-      localStorage.setItem(KEY, lang);
-    } catch {
-      // মনে রাখা না গেলেও ভাষা বদলাবে
-    }
   }, [lang]);
 
   const api = useMemo(() => {
