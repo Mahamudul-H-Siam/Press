@@ -1,22 +1,28 @@
+import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { PageHead, Wait } from '../components/Bits';
+import ListingDesk from '../components/ListingDesk';
+import { PageHead, Tabs, Wait } from '../components/Bits';
 import { useLang } from '../i18n/Lang';
 import { useLoad, useStore } from '../store/Store';
 
 export default function Admin() {
   const { queue, decide, load } = useStore();
   const state = useLoad('queue');
+  const [params, setParams] = useSearchParams();
+  const tab = params.get('tab') ?? 'queue';
   const { tx, L, n } = useLang();
   const wait = queue.filter((q) => q.status === 'wait').length;
   const act = async (q, status) => {
     if (!(await decide(q.id, status))) return;
     toast(status === 'ok' ? tx(`${L(q.name)} অনুমোদন পেয়েছে`, `${L(q.name)} is approved`) : tx(`${L(q.name)} ফেরত গেছে`, `${L(q.name)} was sent back`));
   };
-  if (state !== 'ready') return <div className="wrap py-10"><Wait state={state} retry={() => load('queue', '')} /></div>;
   return (
     <div className="app">
-      <PageHead title={tx('যাচাইয়ের তালিকা', 'Waiting to be checked')}>{wait ? tx(`${n(wait)}টা আবেদন অপেক্ষায় আছে।`, `${wait} request${wait === 1 ? ' is' : 's are'} waiting.`) : tx('সব আবেদন দেখা শেষ।', 'Every request has been handled.')}</PageHead>
-      <ul className="wrap py-6">
+      <PageHead title={tx('যাচাই দলের টেবিল', 'Admin desk')}>{state !== 'ready' ? null : wait ? tx(`${n(wait)}টা আবেদন অপেক্ষায় আছে।`, `${wait} request${wait === 1 ? ' is' : 's are'} waiting.`) : tx('সব আবেদন দেখা শেষ।', 'Every request has been handled.')}</PageHead>
+      <div className="wrap pt-8">
+        <Tabs value={tab} onChange={(k) => setParams({ tab: k }, { replace: true })} items={[['queue', tx('যাচাইয়ের তালিকা', 'Waiting to be checked')], ['listings', tx('কোম্পানির সাইটের টেন্ডার', 'Tenders on company sites')]]} />
+      </div>
+      {tab === 'listings' ? <div className="wrap py-10"><ListingDesk /></div> : state !== 'ready' ? <div className="wrap py-10"><Wait state={state} retry={() => load('queue', '')} /></div> : <ul className="wrap py-6">
         {queue.map((q) => (
           <li key={q.id} className="grid items-center gap-x-8 gap-y-3 border-b border-rule py-6 md:grid-cols-[4fr_4fr_minmax(290px,auto)]">
             <div>
@@ -39,7 +45,7 @@ export default function Admin() {
             </div>
           </li>
         ))}
-      </ul>
+      </ul>}
     </div>
   );
 }

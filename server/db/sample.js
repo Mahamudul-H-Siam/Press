@@ -1,14 +1,30 @@
 // নমুনা কোম্পানি, প্রেস, টেন্ডার আর দর। ডেমো সাইট যে ডেটা দেখায় হুবহু সেটাই। সব কাল্পনিক।
 import { COMPANIES } from '../../src/data/companies.js';
+import { sampleListings } from '../../src/data/listings.js';
 import { PRESSES } from '../../src/data/presses.js';
 import { seed } from '../../src/data/seed.js';
-import { hashPassword } from '../auth.js';
+import { audit, hashPassword } from '../auth.js';
 import { materialRows } from '../routes/tenders.js';
 
 const both = (x) => (x && typeof x === 'object' ? x : { bn: x ?? '', en: x ?? '' });
 const DISTRICT = { tinronga: 'dhaka', purbali: 'dhaka', dhansiri: 'gazipur', shital: 'narayanganj', nobanno: 'dhaka', harf: 'chattogram' };
 
 export const isEmpty = async (db) => !(await db.query('select 1 as x from companies limit 1')).length;
+
+// বাইরের টেন্ডারের নমুনা পরে এসেছে, তাই আগে থেকে নমুনা ডেটা থাকা সাইটেও একবার বসে। অ্যাডমিন সরালে আর ফেরত আসে না।
+export const addSampleListings = (db) => db.tx(async (t) => {
+  await t.query('select pg_advisory_xact_lock(7038)');
+  const [go] = await t.query(`select 1 as x where exists (select 1 from companies where trade_licence = 'SAMPLE-C1') and not exists (select 1 from audit_log where action = 'sample.listings')`);
+  if (!go) return 0;
+  const list = sampleListings();
+  await t.query(
+    `insert into listings (company_bn, company_en, title_bn, title_en, detail_bn, detail_en, job_type_id, district_id, deadline, source_url)
+     select company->>'bn', company->>'en', title->>'bn', title->>'en', detail->>'bn', detail->>'en', type, place, deadline, url
+       from jsonb_to_recordset($1::jsonb) as x(company jsonb, title jsonb, detail jsonb, type text, place text, deadline date, url text)
+     on conflict do nothing`, [JSON.stringify(list)]);
+  await audit(t, null, 'sample.listings', 'listing', 'all');
+  return list.length;
+});
 
 export async function loadSample(db, password) {
   if (!(await isEmpty(db))) throw new Error('The database already has companies in it, so sample data was not added.');
@@ -79,5 +95,5 @@ export async function loadSample(db, password) {
          from jsonb_to_recordset($1::jsonb) as x(tender text, name text, q jsonb, a jsonb) join tenders t on t.code = x.tender join presses p on p.name_en = x.name`,
       s.questions.map((x) => ({ tender: x.tender, name: x.by.en, q: x.q, a: x.a })));
   });
-  return { companies: COMPANIES.length, tenders: s.tenders.length, bids: s.bids.length };
+  return { companies: COMPANIES.length, tenders: s.tenders.length, bids: s.bids.length, listings: await addSampleListings(db) };
 }

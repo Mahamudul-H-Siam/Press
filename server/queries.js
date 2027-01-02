@@ -64,6 +64,12 @@ export async function oneTender(db, v, code) {
   return { tender: strip(t), bids, questions };
 }
 
+// কোম্পানির নিজের সাইটের টেন্ডার, যেগুলোর সময় আছে
+export const listListings = (db) => db.query(
+  `select l.id::int as id, ${two('l.company_bn', 'l.company_en')} as company, ${two('l.title_bn', 'l.title_en')} as title, ${two('l.detail_bn', 'l.detail_en')} as detail,
+          l.job_type_id as type, coalesce(l.district_id, '') as place, to_char(l.deadline, 'YYYY-MM-DD') as deadline, l.source_url as url
+     from listings l where l.removed_at is null and l.deadline >= bd_today() order by l.deadline, l.id`);
+
 // নিজের ড্যাশবোর্ডের সব: কোম্পানির সব টেন্ডার, অথবা প্রেস যেগুলোতে দর দিয়েছে
 export async function myWork(db, v) {
   const mine = v.role === 'buyer' ? 't.company_id = $2::uuid' : 'exists (select 1 from bids m where m.tender_id = t.id and m.press_id = $3::uuid)';
