@@ -1,4 +1,5 @@
 import { BOARDS, CALENDAR_KINDS, COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS, SHEET_PAPERS, UNITS } from '../../src/data/options.js';
+import { BOX_UNITS, LARGEST, SMALLEST, boxSize, isBox, roundBox } from '../../src/lib/box.js';
 import { mainOf } from '../../src/lib/calendar.js';
 import { dimsInMm } from '../../src/lib/format.js';
 import { webLink } from '../../src/lib/link.js';
@@ -44,6 +45,19 @@ function checkCalendar(b) {
   return { ...b, parts, board, ...mainOf(parts) };
 }
 
+// বক্স আর ব্যাগে তিন মাপ আলাদা করে দিতে হয়, আর এক লাইনের মাপটা সেখান থেকেই বসে। অন্য কাজে মাপ যেমন লেখা তেমনই।
+const SIDE = { type: 'number', minimum: SMALLEST, maximum: LARGEST };
+const BOX = obj({ length: SIDE, width: SIDE, height: SIDE, unit: one(BOX_UNITS) });
+function checkSize(b) {
+  if (!isBox(b.type)) {
+    if (b.box || !b.size) throw new Oops(400, 'invalid');
+    return { ...b, size: { bn: b.size, en: b.size } };
+  }
+  if (!b.box) throw new Oops(400, 'box_sides');
+  const box = roundBox(b.box);
+  return { ...b, box, size: boxSize(box) };
+}
+
 // কাজটা যার: কোম্পানির নিজের টেন্ডার, আর বাইরের কোম্পানির হলে Press-এর দল
 const RUNS = `(t.company_id = $2::uuid or ($3::text = 'admin' and t.source_url is not null))`;
 export const owned = async (t, v, tender) => {
@@ -81,14 +95,14 @@ export default async function tenders(app) {
         finishes: ids(FINISHES), leaves: { type: 'integer', minimum: 0, maximum: 5000 }, proof: one(PROOFS), min: { type: 'number', minimum: 1, maximum: 1e11 }, max: { type: 'number', minimum: 1, maximum: 1e11 },
         place: one(PLACES), deadline: { type: 'string', format: 'date' }, note: text(3000, 0),
         company: text(200), source: text(2000),
-        kind: one(CALENDAR_KINDS), parts: { type: 'array', maxItems: 2, items: PART }, board: BOARD,
-      }, ['kind', 'parts', 'board', 'leaves', 'note', 'min', 'max', 'company', 'source']),
+        box: BOX, kind: one(CALENDAR_KINDS), parts: { type: 'array', maxItems: 2, items: PART }, board: BOARD,
+      }, ['size', 'box', 'kind', 'parts', 'board', 'leaves', 'note', 'min', 'max', 'company', 'source']),
     },
   }, async (req, reply) => {
     const v = req.viewer;
-    const b = checkCalendar({ note: '', ...clean(req.body) });
+    const b = checkSize(checkCalendar({ note: '', ...clean(req.body) }));
     if (v.status === 'rejected') throw new Oops(403, 'sent_back');
-    if (!b.title || !b.size) throw new Oops(400, 'invalid');
+    if (!b.title) throw new Oops(400, 'invalid');
     const outside = v.role === 'admin';
     const source = outside ? webLink(b.source) : null;
     if (outside ? !b.company : b.company || b.source) throw new Oops(400, 'invalid');
@@ -101,9 +115,10 @@ export default async function tenders(app) {
       const [day] = await t.query(`select $1::date > bd_today() and $1::date <= bd_today() + 365 as ok`, [b.deadline]);
       if (!day.ok) throw new Oops(400, 'bad_deadline');
       const [n] = await t.query(
-        `insert into tenders (company_id, created_by, job_type_id, title_bn, title_en, quantity, unit_id, size_bn, size_en, paper_id, colour_id, proof_id, leaves, district_id, budget_min, budget_max, deadline, note_bn, note_en, source_url, calendar_kind, board_mm, board_bn, board_en)
-         values ($1, $2, $3, $4, $4, $5, $6, $7, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16, $17, $18, $19, $20, $20) returning id::text as id, code`,
-        [outside ? await managedCompany(t, b.company, b.place) : v.companyId, v.userId, b.type, b.title, b.qty, b.unit, b.size, b.paper, b.colors, b.proof, b.leaves || null, b.place, b.min ?? null, b.max ?? null, b.deadline, b.note, source, b.kind ?? null, b.board?.mm ?? null, b.board?.size ?? null]);
+        `insert into tenders (company_id, created_by, job_type_id, title_bn, title_en, quantity, unit_id, size_bn, size_en, paper_id, colour_id, proof_id, leaves, district_id, budget_min, budget_max, deadline, note_bn, note_en, source_url, calendar_kind, board_mm, board_bn, board_en, box_length, box_width, box_height, box_unit)
+         values ($1, $2, $3, $4, $4, $5, $6, $7, $21, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16, $17, $18, $19, $20, $20, $22, $23, $24, $25) returning id::text as id, code`,
+        [outside ? await managedCompany(t, b.company, b.place) : v.companyId, v.userId, b.type, b.title, b.qty, b.unit, b.size.bn, b.paper, b.colors, b.proof, b.leaves || null, b.place, b.min ?? null, b.max ?? null, b.deadline, b.note, source, b.kind ?? null, b.board?.mm ?? null, b.board?.size ?? null,
+          b.size.en, b.box?.length ?? null, b.box?.width ?? null, b.box?.height ?? null, b.box?.unit ?? null]);
       await t.query(
         `insert into tender_parts (tender_id, part, sheets, paper_id, colour_id, position)
          select $1::bigint, x.* from jsonb_to_recordset($2::jsonb) as x(part text, sheets smallint, paper text, colors text, position smallint)`, [n.id, JSON.stringify(partRows(b))]);

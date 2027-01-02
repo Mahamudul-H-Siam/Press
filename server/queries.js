@@ -22,6 +22,7 @@ const TENDER = `
          t.district_id as place, t.quantity as qty, t.unit_id as unit, ${two('t.size_bn', 't.size_en')} as size,
          t.paper_id as paper, t.colour_id as colors, t.proof_id as proof, t.leaves, t.same_pages as same, t.repeat_key as item,
          case when t.cover_gsm is not null then json_build_object('gsm', t.cover_gsm, 'name', ${two('t.cover_bn', 't.cover_en')}) end as cover,
+         case when t.box_unit is not null then json_build_object('length', t.box_length::float8, 'width', t.box_width::float8, 'height', t.box_height::float8, 'unit', t.box_unit) end as box,
          t.calendar_kind as kind,
          (select coalesce(json_agg(json_build_object('part', s.part, 'sheets', s.sheets, 'paper', s.paper_id, 'colors', s.colour_id) order by s.position), '[]') from tender_parts s where s.tender_id = t.id) as parts,
          case when t.board_mm is not null then json_build_object('mm', t.board_mm::float8, 'size', ${two('t.board_bn', 't.board_en')}) end as board,

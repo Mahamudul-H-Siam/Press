@@ -54,7 +54,7 @@ export async function start() {
 
 export const inDays = (n) => new Date(Date.now() + 6 * 3600000 + n * 86400000).toISOString().slice(0, 10);
 export const JOB = {
-  type: 'carton', title: 'Test boxes', qty: 10000, unit: 'piece', size: '10 x 7 x 4 cm', paper: 'card300', colors: '4/0', finishes: ['diecut', 'paste'], leaves: 0, proof: 'print', min: 100000, max: 200000, place: 'dhaka', deadline: inDays(5), note: '',
+  type: 'carton', title: 'Test boxes', qty: 10000, unit: 'piece', box: { length: 10, width: 4, height: 7, unit: 'cm' }, paper: 'card300', colors: '4/0', finishes: ['diecut', 'paste'], leaves: 0, proof: 'print', min: 100000, max: 200000, place: 'dhaka', deadline: inDays(5), note: '',
 };
 export const BID = { paper: 4, print: 2, finish: 1.5, delivery: 0.25, days: 10, note: 'ok' };
 export const PRESS = { role: 'press', name: 'New Press', license: 'L-1', place: 'dhaka', machine: '4-colour offset', phone: '01712345678', password: 'long enough', types: ['carton'], finishes: ['diecut'] };
