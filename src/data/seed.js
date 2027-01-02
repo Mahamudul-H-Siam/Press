@@ -1,4 +1,5 @@
 // ডেমোর নমুনা ডেটা। সব কোম্পানি আর প্রেসের নাম কাল্পনিক।
+import { box, sized } from '../lib/box.js';
 import { inDays } from '../lib/format.js';
 import { companyOf, history, sampleDesk } from './companies.js';
 import { calendarTenders, closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from './online.js';
@@ -7,11 +8,11 @@ import { pressOf } from './presses.js';
 const p = (bn, en) => ({ bn, en });
 
 const t = (id, type, title, buyerId, place, qty, unit, size, paper, colors, finishes, proof, min, max, days, note, extra = {}) => ({
-  id, type, title, buyerId, buyer: companyOf(buyerId).name, place, qty, unit, size, paper, colors, finishes, proof, min, max, deadline: inDays(days), note, verified: true, status: 'open', ...extra,
+  id, type, title, buyerId, buyer: companyOf(buyerId).name, place, qty, unit, ...sized(size), paper, colors, finishes, proof, min, max, deadline: inDays(days), note, verified: true, status: 'open', ...extra,
 });
 
 const tenders = [
-  t('PR-101', 'carton', p('বিস্কুটের প্যাকেট', 'Biscuit boxes'), 'meghmala', 'gazipur', 200000, 'piece', p('১৮ × ১২ × ৫ সেমি', '18 × 12 × 5 cm'), 'duplex300', '4/0', ['diecut', 'paste', 'gloss'], 'print', 1100000, 1400000, 6,
+  t('PR-101', 'carton', p('বিস্কুটের প্যাকেট', 'Biscuit boxes'), 'meghmala', 'gazipur', 200000, 'piece', box(18, 12, 5, 'cm'), 'duplex300', '4/0', ['diecut', 'paste', 'gloss'], 'print', 1100000, 1400000, 6,
     p('খাবারের প্যাকেট, তাই কালি ফুড-সেফ হতে হবে। চার ধাপে ডেলিভারি, প্রতি ধাপে ৫০ হাজার।', 'This is food packaging, so the ink must be food-safe. Deliver in four lots of 50,000.')),
   t('PR-102', 'book', p('পাঠ্যবই, ২৮০ পাতা', 'Textbook, 280 pages'), 'alokdhara', 'dhaka', 150000, 'copy', p('৭.২৫ × ৯.৫ ইঞ্চি', '7.25 × 9.5 inch'), 'offset70', '2/2', ['sewn', 'gloss'], 'dummy', 8000000, 9000000, 14,
     p('কভার ২৩০ GSM আর্ট কার্ড, চার রঙ। দিনে অন্তত ২০ হাজার বই ছাপার ক্ষমতা থাকতে হবে। প্রথম চালানে কাগজের GSM মাপা হবে।', 'Cover on 230 GSM art card, four colours. You need capacity for at least 20,000 books a day. Paper GSM is measured on the first delivery.'), { leaves: 140, cover: { gsm: 230, name: p('২৩০ GSM আর্ট কার্ড', '230 GSM art card') } }),
@@ -27,11 +28,11 @@ const tenders = [
     p('নিচে ২ মিমি বোর্ডের স্ট্যান্ড। পাঁচটা শহরে আলাদা করে পাঠাতে হবে।', 'Stand made of 2 mm board. Ship separately to five cities.'), sampleDesk()),
   t('PR-108', 'stationery', p('প্রেসক্রিপশন প্যাড', 'Prescription pads'), 'sebaloy', 'khulna', 4000, 'pad', p('A5, ১০০ পাতা', 'A5, 100 sheets'), 'offset80', '2/0', ['pad'], 'digital', 300000, 400000, 12,
     p('তিরিশজন ডাক্তারের আলাদা নাম। প্রতি তিন মাসে আবার একই কাজ আসবে।', 'Thirty doctors, each with their own name. The same order repeats every three months.'), { verified: false, leaves: 100, same: true }),
-  t('PR-109', 'bag', p('মেলার শপিং ব্যাগ', 'Fair shopping bags'), 'meghmala', 'dhaka', 30000, 'piece', p('১২ × ১৬ × ৪ ইঞ্চি', '12 × 16 × 4 inch'), 'kraft170', '2/0', ['paste', 'handle'], 'dummy', 650000, 800000, 16,
+  t('PR-109', 'bag', p('মেলার শপিং ব্যাগ', 'Fair shopping bags'), 'meghmala', 'dhaka', 30000, 'piece', box(12, 4, 16, 'inch'), 'kraft170', '2/0', ['paste', 'handle'], 'dummy', 650000, 800000, 16,
     p('সুতার হাতল। ব্যাগে অন্তত তিন কেজি ওজন নিতে হবে।', 'Cotton rope handles. Each bag must carry at least three kilos.')),
   t('PR-110', 'banner', p('শোরুমের ব্যানার', 'Showroom banners'), 'duralap', 'cumilla', 600, 'piece', p('৮ × ৪ ফুট', '8 × 4 ft'), 'flex', '4/0', ['eyelet'], 'digital', 450000, 600000, 7,
     p('৬০টা শোরুমে যাবে। রোদে রঙ টিকতে হবে কমপক্ষে ছয় মাস।', 'Going to 60 showrooms. Colours must hold in the sun for at least six months.')),
-  t('PR-111', 'carton', p('সিরাপের বক্স', 'Syrup boxes'), 'niramoy', 'gazipur', 60000, 'piece', p('৪ × ৪ × ৮ ইঞ্চি', '4 × 4 × 8 inch'), 'duplex300', '4/0', ['diecut', 'paste'], 'dummy', 700000, 800000, 8,
+  t('PR-111', 'carton', p('সিরাপের বক্স', 'Syrup boxes'), 'niramoy', 'gazipur', 60000, 'piece', box(4, 4, 8, 'inch'), 'duplex300', '4/0', ['diecut', 'paste'], 'dummy', 700000, 800000, 8,
     p('ভেতরে ই-ফ্লুট লাইনার বসবে। জলভিত্তিক ভার্নিশ দিতে হবে।', 'Takes an E-flute liner inside. Use water-based varnish.')),
 ];
 

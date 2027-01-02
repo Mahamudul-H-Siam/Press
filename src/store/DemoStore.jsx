@@ -3,11 +3,12 @@ import { seed } from '../data/seed';
 import { COMPANIES } from '../data/companies';
 import { MY_PRESS, pressOf } from '../data/presses';
 import { OUTSIDE } from '../data/online';
+import { boxSize } from '../lib/box';
 import { inDays, toISO } from '../lib/format';
 import { Ctx, bidUnit, isOpen } from './context';
 
 // সার্ভার ছাড়া ডেমো (GitHub Pages): সব অবস্থা এই ব্রাউজারেই থাকে। আসল সাইট চলে ApiStore দিয়ে।
-const KEY = 'press-demo-v7';
+const KEY = 'press-demo-v8';
 const MAX_AGE = 3 * 86400000; // পুরোনো ডেমো ডেটার টেন্ডারের সময় শেষ হয়ে যায়, তাই নতুন করে শুরু হয়
 
 const load = () => {
@@ -53,7 +54,7 @@ export function StoreProvider({ children }) {
             : all.find((x) => x.managed && x.name.en.toLowerCase() === company.trim().toLowerCase()) ?? { id: `out-${id}`, name: { bn: company.trim(), en: company.trim() }, does: '', place: t.place, managed: true };
           return {
             added: all.includes(c) ? o.added : [...o.added, c],
-            tenders: [{ ...t, id, source, noBudget: t.max == null, buyer: c.name, buyerId: c.id, verified: !company, status: 'open' }, ...o.tenders],
+            tenders: [{ ...t, ...(t.box && { size: boxSize(t.box) }), id, source, noBudget: t.max == null, buyer: c.name, buyerId: c.id, verified: !company, status: 'open' }, ...o.tenders],
           };
         });
         return id;

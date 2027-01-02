@@ -81,7 +81,7 @@ test('bad input is refused with a reason', async () => {
   assert.deepEqual(await bad({ paper: 'gold' }), [400, 'invalid']);
   assert.deepEqual(await bad({ qty: 0 }), [400, 'invalid']);
   assert.deepEqual(await bad({ title: '   ' }), [400, 'invalid']);
-  assert.deepEqual(await bad({ size: '99999999999999999999999 x 99999999999999999999999 ft' }), [400, 'bad_size']);
+  assert.deepEqual(await bad({ type: 'label', box: undefined, size: '99999999999999999999999 x 99999999999999999999999 ft' }), [400, 'bad_size']);
   assert.deepEqual((await press('PUT', '/tenders/PR-105/bid', { ...BID, paper: 0 })).body.error, 'bad_price');
   assert.equal((await guest('GET', '/tenders/PR-0')).status, 404);
   assert.equal((await guest('GET', "/tenders/x'or'1")).status, 400);
@@ -100,7 +100,7 @@ test('the database itself keeps the rules', async () => {
 test('migrations run once', async () => assert.deepEqual(await migrate(s.db), []));
 
 const PARTS = [{ part: 'page', sheets: 6, paper: 'art150', colors: '4/0' }, { part: 'top', sheets: 1, paper: 'art130', colors: '1/0' }];
-const CALENDAR = { ...JOB, type: 'calendar', title: 'Desk calendars', size: '9 x 6.5 inch', finishes: ['wireo'], kind: 'desk', parts: PARTS, board: { mm: 2, size: '9 x 16 inch' } };
+const CALENDAR = { ...JOB, type: 'calendar', title: 'Desk calendars', box: undefined, size: '9 x 6.5 inch', finishes: ['wireo'], kind: 'desk', parts: PARTS, board: { mm: 2, size: '9 x 16 inch' } };
 
 test('a calendar tender says how many sheets it has and what each part is made of', async () => {
   const made = await buyer('POST', '/tenders', CALENDAR);
@@ -139,4 +139,46 @@ test('sample calendars from before get their sheets once', async () => {
   const { tender } = (await guest('GET', '/tenders/PR-107')).body;
   assert.deepEqual(tender.parts.map((x) => [x.part, x.sheets]), [['top', 1], ['page', 6]]);
   assert.ok(tender.materials.some((m) => m.key === 'top-card250'));
+});
+
+test('a box tender names its length, width and height', async () => {
+  const box = { length: 9, width: 5.255, height: 4, unit: 'inch' };
+  const id = await post({ box });
+  const { tender } = (await guest('GET', `/tenders/${id}`)).body;
+  assert.deepEqual(tender.box, { length: 9, width: 5.26, height: 4, unit: 'inch' });
+  assert.deepEqual(tender.size, { bn: '৯ × ৫.২৬ × ৪ ইঞ্চি', en: '9 × 5.26 × 4 inch' });
+  const bag = await post({ type: 'bag', box });
+  assert.equal((await guest('GET', `/tenders/${bag}`)).body.tender.box.height, 4);
+});
+
+test('a box tender without all three sides is refused', async () => {
+  const error = async (extra) => (await buyer('POST', '/tenders', { ...JOB, ...extra })).body.error;
+  assert.equal(await error({ box: undefined, size: '9 x 5 x 4 inch' }), 'box_sides');
+  assert.equal(await error({ box: { length: 9, width: 5, unit: 'inch' } }), 'invalid');
+  assert.equal(await error({ box: { ...JOB.box, height: 0 } }), 'invalid');
+  assert.equal(await error({ box: { ...JOB.box, unit: 'ft' } }), 'invalid');
+  assert.equal(await error({ type: 'leaflet', size: 'A4' }), 'invalid');
+  assert.equal(await error({ type: 'leaflet', box: undefined }), 'invalid');
+  await assert.rejects(s.db.query(`update tenders set box_height = null where code = 'PR-101'`), /tenders_box_whole/);
+});
+
+test('the same box needs the same paper whichever way up it is measured', () => {
+  const sheets = (length, width, height) => materialsOf({ ...JOB, box: { length, width, height, unit: 'cm' } })[0].amount;
+  assert.equal(sheets(18, 12, 5), sheets(18, 5, 12));
+  assert.equal(sheets(18, 12, 5), sheets(5, 18, 12));
+});
+
+test('sample boxes from before get their three sides once', async () => {
+  const mine = await post();
+  await s.db.query(`update tenders set size_bn = 'x', size_en = 'x', box_length = null, box_width = null, box_height = null, box_unit = null where box_unit is not null`);
+  await s.db.query(`delete from audit_log where action = 'sample.box'`);
+  assert.equal(await addLaterSamples(s.db), true);
+  assert.equal(await addLaterSamples(s.db), false);
+  const left = await s.db.query(`select code from tenders where job_type_id in ('carton', 'bag') and box_unit is null and title_en not like 'Test%'`);
+  assert.deepEqual(left, []);
+  const { tender } = (await guest('GET', '/tenders/PR-109')).body;
+  assert.deepEqual(tender.box, { length: 12, width: 4, height: 16, unit: 'inch' });
+  assert.ok(tender.materials.length > 0);
+  // কোম্পানির নিজের দেওয়া টেন্ডারে আন্দাজে কিছু বসে না
+  assert.equal((await guest('GET', `/tenders/${mine}`)).body.tender.box, null);
 });

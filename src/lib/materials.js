@@ -1,5 +1,6 @@
 // একটা টেন্ডারের মাপ, কাগজ, রঙ আর ফিনিশিং থেকে কী কী ম্যাটেরিয়াল লাগবে তার আনুমানিক হিসাব।
 import { paperOf } from '../data/options.js';
+import { boxInMm } from './box.js';
 import { dimsInMm } from './format.js';
 
 const p = (bn, en) => ({ bn, en });
@@ -19,7 +20,16 @@ const ups = ([w, h]) => {
   return Math.max(fit(w, h), fit(h, w));
 };
 // বক্স আর ব্যাগ খুলে সমান করলে যত বড়: চার পাশ, উপর নিচের ভাঁজ আর জোড়ার জায়গা
+// c ছোট দিক, সেখানেই ভাঁজ পড়ে
 const flat = (t, [a, b, c]) => (c && (t.type === 'carton' || t.type === 'bag') ? [2 * (a + c) + 15, b + 2 * c + 30] : [a, b]);
+
+// তিন মাপের নাম জানা থাকলে: সবচেয়ে ছোট দিকটা পাশ, বাকি দুটোর মধ্যে উচ্চতা থাকলে সেটা খাড়া।
+// তাই একই বক্স শুইয়ে বা দাঁড় করিয়ে মাপলেও কাগজের হিসাব একই আসে।
+const sidesOfBox = (box) => {
+  const [l, w, h] = boxInMm(box);
+  const c = Math.min(l, w, h);
+  return c === h ? [l, w, h] : c === w ? [l, h, w] : [w, h, l];
+};
 
 const sheetsFor = (size, count) => {
   const n = ups(size);
@@ -31,7 +41,7 @@ const sheetsFor = (size, count) => {
 // প্রতিটা সারি: key (যোগফলের জন্য), name, spec, amount, unit, kg
 export function materialsOf(t) {
   if (t.materials) return t.materials;
-  const size = dimsInMm(t.size?.en ?? t.size);
+  const size = t.box ? sidesOfBox(t.box) : dimsInMm(t.size?.en ?? t.size);
   if (!size || !t.qty) return [];
   const open = flat(t, size);
   const leaves = t.leaves || 1;
