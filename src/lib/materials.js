@@ -10,6 +10,10 @@ const U = {
   sheet: p('শিট', 'sheets'), m2: p('বর্গমিটার', 'sq m'), piece: p('পিস', 'pieces'), set: p('সেট', 'set'), plate: p('প্লেট', 'plates'), none: null,
 };
 
+const inkName = (n) => (n === 4 ? p('৪ রঙ (সায়ান, ম্যাজেন্টা, হলুদ, কালো)', '4 colours (cyan, magenta, yellow, black)') : n === 2 ? p('২ রঙ', '2 colours') : p('১ রঙ', '1 colour'));
+const gsmOf = (paper) => Number(paper.replace(/\D/g, ''));
+const sidesIn = (colors) => colors.split('/').map(Number);
+
 const ups = ([w, h]) => {
   const fit = (a, b) => Math.floor(SHEET[0] / a) * Math.floor(SHEET[1] / b);
   return Math.max(fit(w, h), fit(h, w));
@@ -31,8 +35,8 @@ export function materialsOf(t) {
   if (!size || !t.qty) return [];
   const open = flat(t, size);
   const leaves = t.leaves || 1;
-  const gsm = Number(t.paper.replace(/\D/g, ''));
-  const [front, back] = t.colors.split('/').map(Number);
+  const gsm = gsmOf(t.paper);
+  const [front, back] = sidesIn(t.colors);
   const has = (f) => t.finishes.includes(f);
   const rows = [];
   const add = (key, name, spec, amount, unit, kg) => rows.push({ key, name, spec, amount, unit: U[unit], kg });
@@ -41,6 +45,18 @@ export function materialsOf(t) {
   if (t.paper === 'flex') {
     add('flex', p('ফ্লেক্স', 'Flex'), paperOf('flex'), m2(open), 'm2');
     add('ink-flex', p('কালি', 'Ink'), p('ফ্লেক্স প্রিন্টারের কালি, ৪ রঙ', 'Flex printer ink, 4 colours'), 0, 'none');
+  } else if (t.parts?.length) {
+    // ক্যালেন্ডার: প্রতিটা অংশের কাগজ আর প্লেট আলাদা করে
+    let plates = 0;
+    for (const x of t.parts) {
+      const sheets = sheetsFor(open, t.qty * x.sheets);
+      const [a, b] = sidesIn(x.colors);
+      add(`${x.part === 'top' ? 'top' : 'paper'}-${x.paper}`, x.part === 'top' ? p('টপ শিটের কাগজ', 'Top sheet paper') : p('তারিখের পাতার কাগজ', 'Date sheet paper'), paperOf(x.paper), sheets, 'sheet', (sheets * SHEET_M2 * gsmOf(x.paper)) / 1000);
+      plates += (a + b) * Math.ceil(x.sheets / Math.max(1, ups(open)));
+    }
+    add('plate', p('প্লেট', 'Printing plates'), p('২৮ × ৪০ ইঞ্চি', '28 × 40 inch'), plates, 'plate');
+    const most = Math.max(...t.parts.flatMap((x) => sidesIn(x.colors)));
+    add(`ink-${most}`, p('কালি', 'Ink'), inkName(most), 0, 'none');
   } else {
     const sheets = sheetsFor(open, t.qty * leaves);
     add(`paper-${t.paper}`, leaves > 1 ? p('ভেতরের কাগজ', 'Inside paper') : p('কাগজ', 'Paper'), paperOf(t.paper), sheets, 'sheet', (sheets * SHEET_M2 * gsm) / 1000);
@@ -53,7 +69,7 @@ export function materialsOf(t) {
     }
     add('plate', p('প্লেট', 'Printing plates'), p('২৮ × ৪০ ইঞ্চি', '28 × 40 inch'), plates, 'plate');
     const most = t.cover ? 4 : Math.max(front, back);
-    add(`ink-${most}`, p('কালি', 'Ink'), most === 4 ? p('৪ রঙ (সায়ান, ম্যাজেন্টা, হলুদ, কালো)', '4 colours (cyan, magenta, yellow, black)') : most === 2 ? p('২ রঙ', '2 colours') : p('১ রঙ', '1 colour'), 0, 'none');
+    add(`ink-${most}`, p('কালি', 'Ink'), inkName(most), 0, 'none');
   }
 
   // বইয়ের ল্যামিনেশন আর ইউভি শুধু কভারে বসে
@@ -64,6 +80,8 @@ export function materialsOf(t) {
   if (has('foil')) add('foil', p('ফয়েল', 'Foil'), p('ডিজাইনের বাছাই করা জায়গায়', 'On selected areas'), 0, 'none');
   if (has('diecut')) add('die', p('ডাই', 'Cutting die'), p('এই মাপে বানানো', 'Made to this size'), 1, 'set');
   if (has('hardcover')) add('board', p('বোর্ড', 'Binding board'), p('২ মিমি', '2 mm'), m2([2 * size[0], size[1]]), 'm2');
+  const stand = t.board && dimsInMm(t.board.size?.en ?? t.board.size);
+  if (stand) add(`board-${t.board.mm}`, p('বোর্ড', 'Binding board'), p(`${Number(t.board.mm).toLocaleString('bn-BD')} মিমি`, `${t.board.mm} mm`), m2(stand), 'm2');
   if (has('paste') || has('pad') || has('perfect') || has('hardcover')) add('glue', p('আঠা', 'Glue'), has('paste') ? p('জোড়া লাগানোর', 'For pasting') : p('বাঁধাইয়ের', 'For binding'), 0, 'none');
   if (has('sewn')) add('thread', p('সুতা', 'Thread'), p('বই সেলাইয়ের', 'For book sewing'), 0, 'none');
   if (has('wireo')) add('wireo', p('ওয়্যার-ও', 'Wire-O'), p('প্রতিটায় একটা', 'One each'), t.qty, 'piece');
@@ -76,8 +94,10 @@ export function materialsOf(t) {
 export function totalMaterials(tenders) {
   const sum = new Map();
   for (const t of tenders) {
-    for (const r of materialsOf(t)) {
-      if (!r.amount || r.key === 'die') continue;
+    for (const row of materialsOf(t)) {
+      if (!row.amount || row.key === 'die') continue;
+      // টপ শিটও একই কাগজ হলে এক সারিতে যোগ হয়
+      const r = { ...row, key: row.key.replace(/^top-/, 'paper-').replace(/^board-2$/, 'board') };
       // একই GSM-এর ভেতরের কাগজ আর সাধারণ কাগজ এক সারিতে
       const name = r.key.startsWith('paper-') ? p('কাগজ', 'Paper') : r.name;
       const old = sum.get(r.key) ?? { ...r, name, amount: 0, kg: r.kg && 0, jobs: 0 };
@@ -90,6 +110,6 @@ export function totalMaterials(tenders) {
 // নমুনা দর বানাতে: কেজি প্রতি কাগজের আনুমানিক দাম, আর ফ্লেক্স বর্গমিটারে
 const PER_KG = { offset: 125, art: 150, card: 150, duplex: 95, kraft: 105, security: 260 };
 export function paperCost(t, rows) {
-  const each = rows.reduce((c, r) => c + (r.key === 'flex' ? r.amount * 120 : r.kg ? r.kg * (r.key.startsWith('cover') ? 150 : PER_KG[t.paper.replace(/\d/g, '')]) : 0), 0);
+  const each = rows.reduce((c, r) => c + (r.key === 'flex' ? r.amount * 120 : r.kg ? r.kg * (r.key.startsWith('cover') ? 150 : PER_KG[r.key.replace(/^\w+-|\d/g, '')]) : 0), 0);
   return each / t.qty;
 }

@@ -29,6 +29,9 @@ export const PAPERS = [
   o('security90', '৯০ GSM সিকিউরিটি পেপার', '90 GSM security paper'), o('flex', 'পিভিসি ফ্লেক্স', 'PVC flex'),
 ];
 
+// ফ্লেক্সে ক্যালেন্ডারের পাতা হয় না
+export const SHEET_PAPERS = PAPERS.filter((x) => x.id !== 'flex');
+
 export const COLORS = [
   o('1/0', '১ রঙ, এক পিঠ', '1 colour, one side'), o('1/1', '১ রঙ, দুই পিঠ', '1 colour, both sides'),
   o('2/0', '২ রঙ, এক পিঠ', '2 colours, one side'), o('2/2', '২ রঙ, দুই পিঠ', '2 colours, both sides'),
@@ -45,6 +48,16 @@ export const FINISHES = [
 
 export const PROOFS = [
   o('print', 'ছাপা স্যাম্পল', 'Printed sample'), o('dummy', 'হাতে বানানো ডামি', 'Handmade dummy'), o('digital', 'ডিজিটাল কালার প্রুফ', 'Digital colour proof'),
+];
+
+// ক্যালেন্ডারের ধরন। ডায়েরি বইয়ের মতো, তাই সেখানে টপ শিট বা বোর্ড নেই।
+export const CALENDAR_KINDS = [
+  o('wall', 'দেয়াল ক্যালেন্ডার', 'Wall calendar'), o('desk', 'ডেস্ক ক্যালেন্ডার', 'Desk calendar'), o('diary', 'ডায়েরি', 'Diary'),
+];
+export const CALENDAR_PARTS = { top: o('top', 'টপ শিট', 'Top sheet'), page: o('page', 'তারিখের পাতা', 'Date sheets') };
+// বোর্ড কত মিলিমিটার মোটা, ০ মানে লাগবে না
+export const BOARDS = [
+  o('0', 'বোর্ড লাগবে না', 'No board'), o('1', '১ মিমি', '1 mm'), o('1.5', '১.৫ মিমি', '1.5 mm'), o('2', '২ মিমি', '2 mm'), o('3', '৩ মিমি', '3 mm'),
 ];
 
 // প্রেসের কাগজ। হিন্ট: detail ঘরে কী লিখতে হবে
@@ -71,3 +84,4 @@ export const colorOf = find(COLORS);
 export const finishOf = find(FINISHES);
 export const proofOf = find(PROOFS);
 export const docOf = find(DOCS);
+export const kindOf = find(CALENDAR_KINDS);

@@ -4,6 +4,7 @@ import { after, before, test } from 'node:test';
 import { materialsOf } from '../src/lib/materials.js';
 import { tierFor } from '../src/data/tiers.js';
 import { migrate } from '../server/db/migrate.js';
+import { addLaterSamples } from '../server/db/sample.js';
 import { BID, JOB, inDays, start } from './helpers.js';
 
 let s, buyer, other, press, small, guest;
@@ -97,3 +98,45 @@ test('the database itself keeps the rules', async () => {
 });
 
 test('migrations run once', async () => assert.deepEqual(await migrate(s.db), []));
+
+const PARTS = [{ part: 'page', sheets: 6, paper: 'art150', colors: '4/0' }, { part: 'top', sheets: 1, paper: 'art130', colors: '1/0' }];
+const CALENDAR = { ...JOB, type: 'calendar', title: 'Desk calendars', size: '9 x 6.5 inch', finishes: ['wireo'], kind: 'desk', parts: PARTS, board: { mm: 2, size: '9 x 16 inch' } };
+
+test('a calendar tender says how many sheets it has and what each part is made of', async () => {
+  const made = await buyer('POST', '/tenders', CALENDAR);
+  assert.equal(made.status, 201);
+  const { tender } = (await guest('GET', `/tenders/${made.body.id}`)).body;
+  assert.equal(tender.kind, 'desk');
+  assert.deepEqual(tender.parts, [PARTS[1], PARTS[0]]);
+  assert.deepEqual(tender.board, { mm: 2, size: { bn: '9 x 16 inch', en: '9 x 16 inch' } });
+  // মোট পাতা, মূল কাগজ আর রঙ অংশ থেকেই বসে, ফর্মে যা-ই আসুক
+  assert.deepEqual([tender.leaves, tender.paper, tender.colors], [7, 'art150', '4/0']);
+  const key = (k) => tender.materials.find((m) => m.key === k);
+  assert.ok(key('paper-art150').amount > 5 * key('top-art130').amount);
+  assert.ok(key('board-2').amount > 0);
+});
+
+test('a calendar tender without its details is refused', async () => {
+  const error = async (extra) => (await buyer('POST', '/tenders', { ...CALENDAR, ...extra })).body.error;
+  assert.equal(await error({ kind: undefined }), 'calendar_details');
+  assert.equal(await error({ parts: undefined }), 'calendar_details');
+  assert.equal(await error({ parts: [PARTS[1]] }), 'calendar_details');
+  assert.equal(await error({ parts: [PARTS[0], PARTS[0]] }), 'calendar_details');
+  assert.equal(await error({ board: { mm: 2, size: 'big' } }), 'bad_board');
+  assert.equal(await error({ type: 'leaflet' }), 'invalid');
+  assert.equal((await buyer('POST', '/tenders', { ...CALENDAR, kind: 'diary', parts: undefined, board: undefined, leaves: 180 })).status, 201);
+});
+
+test('sample calendars from before get their sheets once', async () => {
+  await s.db.query(`delete from tender_parts`);
+  await s.db.query(`update tenders set calendar_kind = null, board_mm = null, board_bn = null, board_en = null where job_type_id = 'calendar'`);
+  await s.db.query(`delete from tenders where code in ('PR-127', 'PR-128')`);
+  await s.db.query(`delete from audit_log where action = 'sample.calendar'`);
+  assert.equal(await addLaterSamples(s.db), true);
+  assert.equal(await addLaterSamples(s.db), false);
+  const [{ n }] = await s.db.query(`select count(*)::int as n from tenders t where job_type_id = 'calendar' and code < 'PR-5' and not exists (select 1 from tender_parts p where p.tender_id = t.id and p.part = 'page')`);
+  assert.equal(n, 0);
+  const { tender } = (await guest('GET', '/tenders/PR-107')).body;
+  assert.deepEqual(tender.parts.map((x) => [x.part, x.sheets]), [['top', 1], ['page', 6]]);
+  assert.ok(tender.materials.some((m) => m.key === 'top-card250'));
+});

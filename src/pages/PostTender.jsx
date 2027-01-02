@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import CalendarFields, { KindPicker } from '../components/CalendarFields';
+import CalendarParts from '../components/CalendarParts';
 import SizeSheet from '../components/SizeSheet';
 import MaterialList from '../components/MaterialList';
 import TenderCard from '../components/TenderCard';
@@ -9,7 +11,8 @@ import { TIERS, tierFor } from '../data/tiers';
 import { COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
-import { inDays, num } from '../lib/format';
+import { CALENDAR_START, calendarFrom } from '../lib/calendar';
+import { dimsInMm, inDays, num } from '../lib/format';
 import { webLink } from '../lib/link';
 import { materialsOf } from '../lib/materials';
 import { errorText } from '../store/errors';
@@ -24,16 +27,22 @@ export default function PostTender({ outside = false }) {
   const go = useNavigate();
   const [f, setF] = useState({
     type: 'carton', title: '', qty: '', size: '', paper: 'card300', colors: '4/0', finishes: [], leaves: '',
-    proof: 'print', min: '', max: '', place: 'dhaka', deadline: inDays(10), note: '', company: '', source: '',
+    proof: 'print', min: '', max: '', place: 'dhaka', deadline: inDays(10), note: '', company: '', source: '', ...CALENDAR_START,
   });
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const t = { ...f, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: outside ? f.company || tx('কোম্পানি', 'Company') : companyOf(company).name, buyerId: company, source: webLink(f.source), leaves: LEAVES.includes(f.type) ? num(f.leaves) : 0 };
+  const isCalendar = f.type === 'calendar';
+  // দেয়াল আর ডেস্ক ক্যালেন্ডারে প্রতিটা অংশ আলাদা করে লিখতে হয়, ডায়েরি বইয়ের মতো
+  const parted = isCalendar && f.kind !== 'diary';
+  const { kind: _k, pages: _p, top: _t, topPaper: _tp, topColors: _tc, board: _bd, boardSize: _bs, ...base } = f;
+  const t = { ...base, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: outside ? f.company || tx('কোম্পানি', 'Company') : companyOf(company).name, buyerId: company, source: webLink(f.source), leaves: LEAVES.includes(f.type) && !parted ? num(f.leaves) : 0, ...(isCalendar && calendarFrom(f)) };
   const toggle = (x) => setF({ ...f, finishes: f.finishes.includes(x) ? f.finishes.filter((y) => y !== x) : [...f.finishes, x] });
 
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     if (!t.qty) return toast(tx('কত পিস লাগবে লিখুন', 'Enter how many pieces you need'));
+    if (isCalendar && (!t.kind || (parted && !t.parts))) return toast(tx(...errorText('calendar_details')));
+    if (t.board && !dimsInMm(t.board.size)) return toast(tx(...errorText('bad_board')));
     const blank = outside && !t.min && !t.max;
     if (outside && !t.source) return toast(tx(...errorText('bad_link')));
     if (!blank && (!t.min || t.max < t.min)) return toast(tx('বাজেটের দুই ঘর ঠিক করে লিখুন', 'Check the two budget fields'));
@@ -67,7 +76,8 @@ export default function PostTender({ outside = false }) {
           )}
           <fieldset>
             {legend(tx('টেন্ডার', 'The tender'))}
-            <div className="mb-5 flex flex-wrap gap-2">{JOB_TYPES.map((j) => <button type="button" key={j.id} className="chip" aria-pressed={f.type === j.id} onClick={() => setF({ ...f, type: j.id })}>{L(j)}</button>)}</div>
+            <div className="mb-5 flex flex-wrap gap-2">{JOB_TYPES.map((j) => <button type="button" key={j.id} className="chip" aria-pressed={f.type === j.id} onClick={() => setF({ ...f, type: j.id, ...(j.id === 'calendar' && f.type !== 'calendar' && { paper: 'art150', colors: '4/0' }) })}>{L(j)}</button>)}</div>
+            {isCalendar && <KindPicker f={f} setF={setF} />}
             <div className="grid gap-4 sm:grid-cols-2">
               {input('title', tx('টেন্ডারের নাম', 'Tender name'), { placeholder: tx('যেমন: চায়ের প্যাকেট', 'For example: tea boxes') })}
               {input('qty', tx('কত পিস', 'How many pieces'), { inputMode: 'numeric', placeholder: tx('৫০০০০', '50000') })}
@@ -77,11 +87,12 @@ export default function PostTender({ outside = false }) {
             {legend(tx('কাগজ ও ছাপা', 'Paper and printing'))}
             <div className="grid gap-4 sm:grid-cols-2">
               {input('size', tx('মাপ', 'Size'), { placeholder: tx('১০ × ৭ × ৪ সেমি', '10 × 7 × 4 cm') })}
-              {LEAVES.includes(f.type) && input('leaves', tx('এক কপিতে কত পাতা', 'Sheets in one copy'), { inputMode: 'numeric', placeholder: tx('১০০', '100') })}
-              {select('paper', tx('কাগজ', 'Paper'), PAPERS)}
-              {select('colors', tx('রঙ', 'Colours'), COLORS)}
+              {LEAVES.includes(f.type) && !parted && input('leaves', tx('এক কপিতে কত পাতা', 'Sheets in one copy'), { inputMode: 'numeric', placeholder: tx('১০০', '100') })}
+              {!parted && select('paper', tx('কাগজ', 'Paper'), PAPERS)}
+              {!parted && select('colors', tx('রঙ', 'Colours'), COLORS)}
               {select('proof', tx('আগে কী দেখতে চান', 'What to see first'), PROOFS)}
             </div>
+            {parted && <CalendarFields f={f} setF={setF} />}
             <p className="label mt-5">{tx('ফিনিশিং', 'Finishing')}</p>
             <div className="flex flex-wrap gap-2">{FINISHES.map((x) => <button type="button" key={x.id} className="chip" aria-pressed={f.finishes.includes(x.id)} onClick={() => toggle(x.id)}>{L(x)}</button>)}</div>
           </fieldset>
@@ -105,7 +116,8 @@ export default function PostTender({ outside = false }) {
             <p className="mb-3 font-bold">{tx('প্রেস এভাবে দেখবে', 'How presses will see it')}</p>
             <TenderCard t={t} preview />
             <SizeSheet size={f.size} className="mt-8 max-w-[300px]" />
-            {materialsOf(t).length > 0 && <div className="mt-8"><p className="mb-3 font-bold">{tx('যা যা লাগবে', 'Materials needed')}</p><MaterialList t={t} /></div>}
+            {t.parts && <div className="mt-8"><p className="mb-3 font-bold">{tx('ক্যালেন্ডারে কী কী থাকবে', 'What the calendar is made of')}</p><CalendarParts t={t} /></div>}
+            {(!isCalendar || t.kind === 'diary' || t.parts) && materialsOf(t).length > 0 && <div className="mt-8"><p className="mb-3 font-bold">{tx('যা যা লাগবে', 'Materials needed')}</p><MaterialList t={t} /></div>}
           </div>
         </aside>
       </div>

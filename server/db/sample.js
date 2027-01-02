@@ -1,10 +1,10 @@
 // নমুনা কোম্পানি, প্রেস, টেন্ডার আর দর। ডেমো সাইট যে ডেটা দেখায় হুবহু সেটাই। সব কাল্পনিক।
 import { COMPANIES } from '../../src/data/companies.js';
-import { OUTSIDE, closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from '../../src/data/online.js';
+import { OUTSIDE, calendarTenders, closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from '../../src/data/online.js';
 import { CROWD, PRESSES } from '../../src/data/presses.js';
 import { seed } from '../../src/data/seed.js';
 import { audit, hashPassword } from '../auth.js';
-import { materialRows } from '../routes/tenders.js';
+import { materialRows, partRows } from '../routes/tenders.js';
 
 const both = (x) => (x && typeof x === 'object' ? x : { bn: x ?? '', en: x ?? '' });
 const DISTRICT = { tinronga: 'dhaka', purbali: 'dhaka', dhansiri: 'gazipur', shital: 'narayanganj', nobanno: 'dhaka', harf: 'chattogram' };
@@ -18,28 +18,38 @@ const putPresses = (put, presses) => put(
    select slug, name_bn, name_en, address_bn, address_en, district, licence, machine_bn, machine_en, tier, jobs, since, status::org_status
      from jsonb_to_recordset($1::jsonb) as x(slug text, name_bn text, name_en text, address_bn text, address_en text, district text, licence text, machine_bn text, machine_en text, tier smallint, jobs int, since smallint, status text)`,
   presses.map((p) => ({ slug: p.id, name_bn: p.name.bn, name_en: p.name.en, address_bn: p.place.bn, address_en: p.place.en, district: p.district ?? DISTRICT[p.id] ?? 'dhaka', licence: p.licence, machine_bn: p.machine.bn, machine_en: p.machine.en, tier: p.tier, jobs: p.jobs, since: p.since ?? null, status: p.status })));
-async function putTenders(put, tenders, bids) {
+// ক্যালেন্ডারের অংশ আর ম্যাটেরিয়ালের হিসাব
+async function putDetails(put, tenders) {
   await put(
-    `insert into tenders (code, company_id, job_type_id, title_bn, title_en, repeat_key, quantity, unit_id, size_bn, size_en, paper_id, colour_id, proof_id, leaves, same_pages, cover_gsm, cover_bn, cover_en,
-                          district_id, budget_min, budget_max, deadline, note_bn, note_en, status, awarded_at, source_url)
-     select code, c.id, type, title_bn, title_en, item, qty, unit, size_bn, size_en, paper, colors, proof, leaves, same, gsm, cover_bn, cover_en,
-            x.place, min, max, deadline, note_bn, note_en, x.status::tender_status, case when x.status = 'awarded' then deadline::timestamptz end, source
-       from jsonb_to_recordset($1::jsonb) as x(n int, code text, buyer text, type text, title_bn text, title_en text, item text, qty int, unit text, size_bn text, size_en text, paper text, colors text, proof text,
-            leaves int, same boolean, gsm smallint, cover_bn text, cover_en text, place text, min numeric, max numeric, deadline date, note_bn text, note_en text, status text, source text)
-       join companies c on c.slug = x.buyer order by x.n`,
-    tenders.map((x, n) => ({
-      n, code: x.id, buyer: x.buyerId, type: x.type, title_bn: x.title.bn, title_en: x.title.en, item: x.item ?? null, qty: x.qty, unit: x.unit, size_bn: both(x.size).bn, size_en: both(x.size).en,
-      paper: x.paper, colors: x.colors, proof: x.proof, leaves: x.leaves ?? null, same: !!x.same, gsm: x.cover?.gsm ?? null, cover_bn: x.cover?.name.bn ?? null, cover_en: x.cover?.name.en ?? null,
-      place: x.place, min: x.min, max: x.max, deadline: x.deadline, note_bn: both(x.note).bn, note_en: both(x.note).en, status: x.status, source: x.source ?? null,
-    })));
-  await put(`insert into tender_finishes select t.id, x.v, x.n from jsonb_to_recordset($1::jsonb) as x(tender text, v text, n smallint) join tenders t on t.code = x.tender`,
-    tenders.flatMap((x) => x.finishes.map((v, n) => ({ tender: x.id, v, n }))));
+    `insert into tender_parts (tender_id, part, sheets, paper_id, colour_id, position)
+     select t.id, x.part, x.sheets, x.paper, x.colors, x.position
+       from jsonb_to_recordset($1::jsonb) as x(tender text, part text, sheets smallint, paper text, colors text, position smallint) join tenders t on t.code = x.tender`,
+    tenders.flatMap((x) => partRows(x).map((r) => ({ tender: x.id, ...r }))));
   await put(
     `insert into tender_materials
      select t.id, x.position, x.key, x.name_bn, x.name_en, x.spec_bn, x.spec_en, x.amount, x.unit_bn, x.unit_en, x.kg
        from jsonb_to_recordset($1::jsonb) as x(tender text, position smallint, key text, name_bn text, name_en text, spec_bn text, spec_en text, amount numeric, unit_bn text, unit_en text, kg numeric)
        join tenders t on t.code = x.tender`,
     tenders.flatMap((x) => materialRows(x).map((r) => ({ tender: x.id, ...r }))));
+}
+const boardOf = (x) => ({ kind: x.kind ?? null, mm: x.board?.mm ?? null, board_bn: x.board?.size.bn ?? null, board_en: x.board?.size.en ?? null });
+async function putTenders(put, tenders, bids) {
+  await put(
+    `insert into tenders (code, company_id, job_type_id, title_bn, title_en, repeat_key, quantity, unit_id, size_bn, size_en, paper_id, colour_id, proof_id, leaves, same_pages, cover_gsm, cover_bn, cover_en,
+                          district_id, budget_min, budget_max, deadline, note_bn, note_en, status, awarded_at, source_url, calendar_kind, board_mm, board_bn, board_en)
+     select code, c.id, type, title_bn, title_en, item, qty, unit, size_bn, size_en, paper, colors, proof, leaves, same, gsm, cover_bn, cover_en,
+            x.place, min, max, deadline, note_bn, note_en, x.status::tender_status, case when x.status = 'awarded' then deadline::timestamptz end, source, kind, mm, board_bn, board_en
+       from jsonb_to_recordset($1::jsonb) as x(n int, code text, buyer text, type text, title_bn text, title_en text, item text, qty int, unit text, size_bn text, size_en text, paper text, colors text, proof text,
+            leaves int, same boolean, gsm smallint, cover_bn text, cover_en text, place text, min numeric, max numeric, deadline date, note_bn text, note_en text, status text, source text, kind text, mm numeric, board_bn text, board_en text)
+       join companies c on c.slug = x.buyer order by x.n`,
+    tenders.map((x, n) => ({
+      n, code: x.id, buyer: x.buyerId, type: x.type, title_bn: x.title.bn, title_en: x.title.en, item: x.item ?? null, qty: x.qty, unit: x.unit, size_bn: both(x.size).bn, size_en: both(x.size).en,
+      paper: x.paper, colors: x.colors, proof: x.proof, leaves: x.leaves ?? null, same: !!x.same, gsm: x.cover?.gsm ?? null, cover_bn: x.cover?.name.bn ?? null, cover_en: x.cover?.name.en ?? null,
+      place: x.place, min: x.min, max: x.max, deadline: x.deadline, note_bn: both(x.note).bn, note_en: both(x.note).en, status: x.status, source: x.source ?? null, ...boardOf(x),
+    })));
+  await put(`insert into tender_finishes select t.id, x.v, x.n from jsonb_to_recordset($1::jsonb) as x(tender text, v text, n smallint) join tenders t on t.code = x.tender`,
+    tenders.flatMap((x) => x.finishes.map((v, n) => ({ tender: x.id, v, n }))));
+  await putDetails(put, tenders);
   await put(
     `insert into bids (tender_id, press_id, paper, print, finish, delivery, days, similar_jobs, status)
      select t.id, p.id, x.paper, x.print, x.finish, x.delivery, x.days, x.similar, x.status::bid_status
@@ -79,9 +89,30 @@ export const addFairSample = (db) => db.tx(async (t) => {
   return true;
 });
 
+// ক্যালেন্ডারের পুরো বিবরণ: আগে বসানো নমুনা ক্যালেন্ডারে পাতা আর অংশ বসে, আর তিন ও বারো পাতার দুটো নতুন নমুনা আসে। একবারই চলে।
+export const addCalendarSample = (db) => db.tx(async (t) => {
+  await t.query('select pg_advisory_xact_lock(7038)');
+  const [go] = await t.query(`select 1 as x where exists (select 1 from audit_log where action = 'sample.online') and not exists (select 1 from audit_log where action = 'sample.calendar')`);
+  if (!go) return false;
+  const put = putAll(t);
+  const all = seed().tenders.filter((x) => x.kind);
+  const old = await put(
+    `update tenders t set calendar_kind = x.kind, leaves = x.leaves, board_mm = x.mm, board_bn = x.board_bn, board_en = x.board_en
+       from jsonb_to_recordset($1::jsonb) as x(code text, kind text, leaves int, mm numeric, board_bn text, board_en text), companies c
+      where t.code = x.code and c.id = t.company_id and c.trade_licence like 'SAMPLE%' and t.job_type_id = 'calendar' and t.calendar_kind is null returning t.code`,
+    all.map((x) => ({ code: x.id, leaves: x.leaves, ...boardOf(x) })));
+  const codes = old.map((x) => x.code);
+  await t.query('delete from tender_materials m using tenders t where t.id = m.tender_id and t.code in (select jsonb_array_elements_text($1::jsonb))', [JSON.stringify(codes)]);
+  await putDetails(put, all.filter((x) => codes.includes(x.id)));
+  await putTenders(put, calendarTenders(), []);
+  await audit(t, null, 'sample.calendar', 'tender', 'all');
+  return true;
+});
+
 export async function addLaterSamples(db) {
   const one = await addOnlineSample(db);
-  return (await addFairSample(db)) || one;
+  const two = await addFairSample(db);
+  return (await addCalendarSample(db)) || one || two;
 }
 
 export async function loadSample(db, password) {

@@ -13,7 +13,7 @@ export default function MaterialList({ t, className = '' }) {
   const amount = useAmount();
   const rows = materialsOf(t);
   if (!rows.length) return <p className={`text-muted ${className}`}>{tx('মাপ ঠিকমতো লেখা না থাকায় হিসাব করা যায়নি।', 'We could not work this out from the size given.')}</p>;
-  const paged = ['book', 'calendar', 'cheque', 'stationery'].includes(t.type) && !t.leaves;
+  const paged = ['book', 'calendar', 'cheque', 'stationery'].includes(t.type) && !t.leaves && !t.parts?.length;
   return (
     <div className={className}>
       <dl className="border-b-2 border-ink">
