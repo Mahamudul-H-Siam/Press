@@ -1,22 +1,29 @@
 import { Link, useNavigate } from 'react-router-dom';
 import AuthShell from '../components/AuthShell';
-import { BUYER, MY_PRESS, pressOf } from '../data/seed';
+import { COMPANIES } from '../data/companies';
+import { MY_PRESS, pressOf } from '../data/presses';
 import { ROLES } from '../data/roles';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 
 const WHO = {
-  buyer: [BUYER.name, { bn: 'টেন্ডার দিন, দর মেলান, কাজ দিন', en: 'Post tenders, compare bids, give the job' }],
   press: [pressOf(MY_PRESS).name, { bn: 'কাজ খুঁজুন, দর দিন, ফল দেখুন', en: 'Find jobs, send bids, see the result' }],
   admin: [{ bn: 'যাচাই দল', en: 'Checking team' }, { bn: 'নতুন প্রেস আর কোম্পানি যাচাই করুন', en: 'Check new presses and companies' }],
 };
 
 export default function Login() {
-  const { setRole } = useStore();
+  const { setRole, enterCompany } = useStore();
   const { tx, L } = useLang();
   const go = useNavigate();
   return (
     <AuthShell title={tx('কোন দিক থেকে দেখবেন?', 'Which side are you on?')} lead={tx('ডেমোতে পাসওয়ার্ড লাগে না। একটা নমুনা অ্যাকাউন্ট বেছে নিন।', 'The demo needs no password. Pick a sample account.')}>
+      <section className="border-b-2 border-dashed border-rule px-4 pb-6">
+        <h2 className="text-title">{L(ROLES.buyer.label)}</h2>
+        <p className="mt-1">{tx('নিজের কোম্পানি বাছুন। ভেতরে আপনার সব টেন্ডার, ম্যাটেরিয়াল আর রেট আছে।', 'Pick your company. Inside are all your tenders, materials and rates.')}</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {COMPANIES.map((c) => <button key={c.id} type="button" className="chip" onClick={() => { enterCompany(c.id); go(ROLES.buyer.home); }}>{L(c.name)}</button>)}
+        </div>
+      </section>
       <ul>
         {Object.entries(WHO).map(([k, [name, what]]) => (
           <li key={k} className="border-b-2 border-dashed border-rule">

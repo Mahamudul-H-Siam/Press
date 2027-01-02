@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { UNITS, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
+import { useStore } from '../store/Store';
 
 // প্রতিটা খোলা কাজ একটা স্টিকার। টানলে সরে, ক্লিক করলে কাজের পাতা খোলে।
 const SPOT = [
@@ -13,7 +14,8 @@ const SPOT = [
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 function Loose({ t, spot, i, top }) {
-  const { L, qty, budget, tx } = useLang();
+  const { L, qty, budget, left, tx } = useLang();
+  const { seesMoney } = useStore();
   const el = useRef(null);
   const g = useRef({ x: 0, y: 0, turn: 0 });
 
@@ -79,7 +81,7 @@ function Loose({ t, spot, i, top }) {
       <span className={`line-clamp-2 font-bold ${spot.round ? 'text-sm sm:text-lg' : 'sm:text-xl'}`}>{L(t.title)}</span>
       <span className="figure mt-1 block" style={{ '--fit': spot.round ? '15.5cqw' : '17cqw' }}>{qty(t.qty)}</span>
       <span className={spot.round ? 'block max-sm:hidden' : 'block'}>{L(UNITS[t.unit])}</span>
-      <span className={`block font-bold ${spot.round ? 'text-sm sm:text-md' : 'dash mt-3 pt-3'}`}>{budget(t)}</span>
+      <span className={`block font-bold ${spot.round ? 'text-sm sm:text-md' : 'dash mt-3 pt-3'}`}>{seesMoney(t) ? budget(t) : left(t.deadline)}</span>
       <span className="sr-only">{tx('কাজটা দেখুন', 'Open this job')}</span>
     </Link>
   );

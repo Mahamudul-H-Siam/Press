@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
-import { seed, MY_PRESS, BUYER, pressOf } from '../data/seed';
+import { seed } from '../data/seed';
+import { companyOf } from '../data/companies';
+import { MY_PRESS, pressOf } from '../data/presses';
 import { daysLeft } from '../lib/format';
 
 // ব্যাকএন্ড আসার আগে পর্যন্ত সব অবস্থা ব্রাউজারেই থাকে।
-const KEY = 'press-demo-v2';
+const KEY = 'press-demo-v3';
 const MAX_AGE = 3 * 86400000; // পুরোনো ডেমো ডেটার টেন্ডারের সময় শেষ হয়ে যায়, তাই নতুন করে শুরু হয়
 
 const load = () => {
@@ -34,11 +36,12 @@ export function StoreProvider({ children }) {
     const patch = (fn) => set((old) => ({ ...old, ...fn(old) }));
     return {
       setRole: (role) => patch(() => ({ role })),
-      reset: () => set((old) => ({ ...seed(), role: old.role, started: Date.now() })),
+      enterCompany: (company) => patch(() => ({ role: 'buyer', company })),
+      reset: () => set((old) => ({ ...seed(), role: old.role, company: old.company, started: Date.now() })),
       addTender: (t) => {
         const id = `PR-${Date.now().toString().slice(-5)}`;
         patch((o) => ({
-          tenders: [{ ...t, id, buyer: BUYER.name, buyerId: BUYER.id, verified: true, status: 'open' }, ...o.tenders],
+          tenders: [{ ...t, id, buyer: companyOf(o.company).name, buyerId: o.company, verified: true, status: 'open' }, ...o.tenders],
         }));
         return id;
       },
@@ -71,7 +74,11 @@ export function StoreProvider({ children }) {
     };
   }, []);
 
-  return <Ctx.Provider value={{ ...s, ...api }}>{children}</Ctx.Provider>;
+  // রেট শুধু কাজটা যে কোম্পানির সে আর যাচাই দল দেখে। প্রেস দেখে খোলা কাজের বাজেট, আর যেখানে নিজে দর দিয়েছে।
+  const ownsRates = (t) => s.role === 'admin' || (s.role === 'buyer' && t.buyerId === s.company);
+  const seesMoney = (t) => ownsRates(t) || (s.role === 'press' && (isOpen(t) || s.bids.some((b) => b.tender === t.id && b.press === MY_PRESS)));
+
+  return <Ctx.Provider value={{ ...s, ...api, seesMoney, ownsRates }}>{children}</Ctx.Provider>;
 }
 
 export const useStore = () => useContext(Ctx);

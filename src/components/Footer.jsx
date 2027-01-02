@@ -4,7 +4,7 @@ import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 
 const LINKS = [
-  ['/tenders', 'ছাপার কাজ', 'Print jobs'], ['/about', 'যেভাবে চলে', 'How it works'], ['/pricing', 'প্রেসের ধাপ', 'Press levels'],
+  ['/tenders', 'ছাপার কাজ', 'Print jobs'], ['/companies', 'কোম্পানি', 'Companies'], ['/about', 'যেভাবে চলে', 'How it works'], ['/pricing', 'প্রেসের ধাপ', 'Press levels'],
   ['/register?role=buyer', 'কোম্পানির নিবন্ধন', 'Register a company'], ['/register?role=press', 'প্রেসের নিবন্ধন', 'Register a press'],
 ];
 

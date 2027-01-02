@@ -1,5 +1,5 @@
 import { Check, X } from 'lucide-react';
-import { pressOf, MY_PRESS, TIERS, tierFor } from '../data/seed';
+import { pressOf, MY_PRESS, TIERS, tierFor } from '../data/presses';
 import { finishOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';

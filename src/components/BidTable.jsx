@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { pressOf, MY_PRESS } from '../data/seed';
+import { pressOf, MY_PRESS } from '../data/presses';
 import { useLang } from '../i18n/Lang';
 import { bidUnit, useStore } from '../store/Store';
 import { BidStatus, TierTag } from './Bits';

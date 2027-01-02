@@ -4,9 +4,10 @@ import { Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import BidTable from '../components/BidTable';
 import FitCheck from '../components/FitCheck';
+import MaterialList from '../components/MaterialList';
 import SizeSheet from '../components/SizeSheet';
-import { BidStatus, TierTag, Verified } from '../components/Bits';
-import { BUYER, MY_PRESS, TIERS, pressOf, tierFor } from '../data/seed';
+import { BidStatus, Hidden, TierTag, Verified } from '../components/Bits';
+import { MY_PRESS, TIERS, pressOf, tierFor } from '../data/presses';
 import { UNITS, colorOf, finishOf, paperOf, placeOf, proofOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { bidUnit, isOpen, useStore } from '../store/Store';
@@ -85,12 +86,12 @@ function PressSide({ t, tier, bids }) {
 }
 
 function Questions({ t }) {
-  const { questions, ask, answer, role } = useStore();
+  const { questions, ask, answer, role, company } = useStore();
   const { tx, L } = useLang();
   const [text, setText] = useState('');
   const [replies, setReplies] = useState({});
   const list = questions.filter((q) => q.tender === t.id);
-  const owner = role === 'buyer' && t.buyerId === BUYER.id;
+  const owner = role === 'buyer' && t.buyerId === company;
   return (
     <section>
       <h2>{tx('প্রশ্ন ও উত্তর', 'Questions and answers')}</h2>
@@ -122,14 +123,14 @@ function Questions({ t }) {
 
 export default function TenderDetail() {
   const { id } = useParams();
-  const { tenders, bids: all, role, setRole, shortlist, award } = useStore();
+  const { tenders, bids: all, role, company, setRole, shortlist, award, seesMoney } = useStore();
   const { tx, L, n, qty, budget, date, left, list, bidCount } = useLang();
   const t = tenders.find((x) => x.id === id);
   if (!t) return <div className="wrap py-24"><h1>{tx('এই কাজটা পাওয়া যায়নি', 'We could not find this job')}</h1><Link to="/tenders" className="btn btn-solid mt-8">{tx('সব কাজ দেখুন', 'See every job')}</Link></div>;
 
   const bids = all.filter((b) => b.tender === t.id);
   const tier = tierFor(t.max);
-  const owner = role === 'buyer' && t.buyerId === BUYER.id;
+  const owner = role === 'buyer' && t.buyerId === company;
   const specs = [
     [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], [tx('মাপ', 'Size'), L(t.size)], [tx('কাগজ', 'Paper'), L(paperOf(t.paper))], [tx('রঙ', 'Colours'), L(colorOf(t.colors))],
     [tx('ফিনিশিং', 'Finishing'), list(t.finishes.map(finishOf)) || tx('লাগবে না', 'None')], [tx('আগে দেখাতে হবে', 'Show first'), L(proofOf(t.proof))], [tx('ডেলিভারি', 'Deliver to'), L(placeOf(t.place))],
@@ -147,7 +148,7 @@ export default function TenderDetail() {
               <p className="figure mt-6" style={{ '--fit': '11cqw' }}>{qty(t.qty)}</p>
               <p className="text-lg">{L(UNITS[t.unit])}</p>
               <dl className="dash mt-6 flex flex-wrap gap-x-12 gap-y-4 pt-5">
-                <div><dt className="quiet text-sm">{tx('বাজেট', 'Budget')}</dt><dd className="text-xl font-bold">{budget(t)}</dd></div>
+                <div><dt className="quiet text-sm">{tx('বাজেট', 'Budget')}</dt><dd className="text-xl font-bold">{seesMoney(t) ? budget(t) : <Hidden />}</dd></div>
                 <div><dt className="quiet text-sm">{tx('শেষ দিন', 'Closes')} {date(t.deadline)}</dt><dd className="text-xl font-bold">{t.status === 'awarded' ? tx('কাজ দেওয়া হয়েছে', 'Awarded') : left(t.deadline)}</dd></div>
                 <div><dt className="quiet text-sm">{tx('দর এসেছে', 'Bids so far')}</dt><dd className="text-xl font-bold">{bidCount(bids.length)}</dd></div>
               </dl>
@@ -159,6 +160,10 @@ export default function TenderDetail() {
 
       <div className="wrap grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
         <div className="order-2 space-y-12 lg:order-1">
+          <section>
+            <h2>{tx('যা যা ম্যাটেরিয়াল লাগবে', 'Materials this job needs')}</h2>
+            <MaterialList t={t} className="mt-5" />
+          </section>
           {role === 'press' && <PressSide t={t} tier={tier} bids={bids} />}
           {owner && (
             <section>

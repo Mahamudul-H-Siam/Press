@@ -23,14 +23,16 @@ export const num = (s) => {
 
 // "১৮ × ১২ × ৫ সেমি", "8 x 4 ft" বা "A5" থেকে মিলিমিটারে চওড়া আর লম্বা। না বুঝলে null।
 const A = { 3: [297, 420], 4: [210, 297], 5: [148, 210], 6: [105, 148] };
-export const sizeInMm = (text) => {
+// তিন মাপ দেওয়া থাকলে (বক্স, ব্যাগ) তৃতীয়টা গভীরতা।
+export const dimsInMm = (text) => {
   const s = latin(text ?? '').toLowerCase();
   const a = s.match(/\ba([3-6])\b/);
   if (a) return A[a[1]];
-  const [w, h] = (s.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+  const [w, h, d] = (s.split(',')[0].match(/\d+(\.\d+)?/g) ?? []).map(Number);
   const k = /ফুট|ft|feet|foot/.test(s) ? 304.8 : /ইঞ্চি|inch|in\b|"/.test(s) ? 25.4 : /মিমি|mm/.test(s) ? 1 : /সেমি|cm/.test(s) ? 10 : 0;
-  return w && h && k ? [w * k, h * k] : null;
+  return w && h && k ? [w * k, h * k, ...(d ? [d * k] : [])] : null;
 };
+export const sizeInMm = (text) => dimsInMm(text)?.slice(0, 2) ?? null;
 
 export const makeFormat = (lang) => {
   const en = lang === 'en';
@@ -56,6 +58,8 @@ export const makeFormat = (lang) => {
       return `৳${a}${ua === ub ? '' : ` ${ua}`} ${to} ${b} ${ub}`.trim();
     },
     date: (iso) => parse(iso).toLocaleDateString(en ? 'en-GB' : 'bn-BD', { day: 'numeric', month: 'long', year: 'numeric' }),
+    // '2027-01' থেকে মাসের নাম
+    month: (ym) => parse(`${ym}-01`).toLocaleDateString(en ? 'en-GB' : 'bn-BD', { month: 'long' }),
     left: (iso) => {
       const d = daysLeft(iso);
       if (d < 0) return en ? 'Closed' : 'সময় শেষ';

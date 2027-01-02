@@ -1,5 +1,5 @@
-import { BadgeCheck } from 'lucide-react';
-import { TIERS } from '../data/seed';
+import { BadgeCheck, Lock } from 'lucide-react';
+import { TIERS } from '../data/presses';
 import { useLang } from '../i18n/Lang';
 
 export const TILT = [-1.2, 0.9, -0.7, 1.4, -1.6, 0.6];
@@ -7,6 +7,12 @@ export const TILT = [-1.2, 0.9, -0.7, 1.4, -1.6, 0.6];
 export function Verified() {
   const { tx } = useLang();
   return <span className="inline-flex items-center gap-1 font-bold"><BadgeCheck className="size-5" aria-hidden="true" />{tx('যাচাই করা কোম্পানি', 'Verified company')}</span>;
+}
+
+// রেট আর বাজেটের জায়গায় বাইরের লোক এটা দেখে
+export function Hidden() {
+  const { tx } = useLang();
+  return <span className="inline-flex items-center gap-1.5 text-md font-bold"><Lock className="size-4 flex-none" aria-hidden="true" />{tx('রেট লগইনের পর', 'Price after login')}</span>;
 }
 
 const TIER = { 1: 'bg-white text-ink ring-2 ring-ink ring-inset', 2: 'bg-accent-2 text-ink', 3: 'bg-accent text-accent-ink' };
