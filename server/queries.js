@@ -35,7 +35,10 @@ const TENDER = `
          (select coalesce(json_agg(f.finish_id order by f.position), '[]') from tender_finishes f where f.tender_id = t.id) as finishes,
          (select coalesce(json_agg(json_build_object('key', m.key, 'name', ${two('m.name_bn', 'm.name_en')}, 'spec', ${two('m.spec_bn', 'm.spec_en')},
                   'amount', m.amount::float8, 'unit', case when m.unit_en is not null then ${two('m.unit_bn', 'm.unit_en')} end, 'kg', m.kg::float8) order by m.position), '[]')
-            from tender_materials m where m.tender_id = t.id) as materials
+            from tender_materials m where m.tender_id = t.id) as materials,
+         (select count(*)::int from tender_pictures x where x.tender_id = t.id) as "pictureCount",
+         case when ${SEES_BUDGET} then (select coalesce(json_agg(json_build_object('id', x.id, 'name', x.name, 'width', x.width, 'height', x.height, 'bytes', x.bytes) order by x.id), '[]')
+            from tender_pictures x where x.tender_id = t.id) else '[]' end as pictures
     from tenders t join companies c on c.id = t.company_id`;
 
 const BID = `
@@ -51,6 +54,11 @@ const QUESTION = `
   select q.id, t.code as tender, coalesce(q.press_id = $1::uuid, false) as mine, ${two('q.body_bn', 'q.body_en')} as q,
          case when q.answer_en is null then '""'::json else ${two('q.answer_bn', 'q.answer_en')} end as a
     from questions q join tenders t on t.id = q.tender_id`;
+
+// টেন্ডারের ছবি বাজেটের মতোই: অ্যাডমিন, কাজটা যার, আর যাচাই হওয়া প্রেস দেখে। অন্যরা শুধু জানে কয়টা আছে।
+export const pictureFor = async (db, v, id, preview = false) => (await db.query(
+  `select x.file_key as key, x.mime ${preview ? ', s.body' : ''} from tender_pictures x join tenders t on t.id = x.tender_id ${preview ? 'join tender_picture_previews s on s.picture_id = x.id' : ''}
+    where x.id = $4 and ${SEES_BUDGET}`, [...who(v), id]))[0];
 
 const strip = (t) => { delete t.row; return t; };
 

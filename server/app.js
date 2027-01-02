@@ -8,8 +8,10 @@ import rateLimit from '@fastify/rate-limit';
 import files from '@fastify/static';
 import { viewerOf } from './auth.js';
 import { Oops } from './errors.js';
+import { openFiles } from './files.js';
 import account from './routes/account.js';
 import admin from './routes/admin.js';
+import pictures from './routes/pictures.js';
 import presses from './routes/presses.js';
 import tenders from './routes/tenders.js';
 
@@ -18,7 +20,7 @@ const hostOf = (url) => {
 };
 const DIST = fileURLToPath(new URL('../dist/', import.meta.url));
 
-export async function buildApp(db, { logger = true, limit = 300 } = {}) {
+export async function buildApp(db, { logger = true, limit = 300, files: store = openFiles() } = {}) {
   const app = Fastify({
     logger: logger && { level: process.env.LOG_LEVEL ?? 'info', redact: ['req.headers.cookie'] },
     bodyLimit: 64 * 1024,
@@ -32,6 +34,7 @@ export async function buildApp(db, { logger = true, limit = 300 } = {}) {
   app.setErrorHandler((e, req, reply) => {
     if (e instanceof Oops) return reply.code(e.status).send({ error: e.code });
     if (e.validation) return reply.code(400).send({ error: 'invalid', field: e.validation[0]?.instancePath.slice(1) || e.validation[0]?.params?.missingProperty });
+    if (e.statusCode === 413 && req.routeOptions.config?.tooBig) return reply.code(413).send({ error: req.routeOptions.config.tooBig });
     if (e.statusCode === 429) return reply.code(429).send({ error: 'slow_down' });
     if (e.statusCode >= 400 && e.statusCode < 500) return reply.code(e.statusCode).send({ error: 'invalid' });
     req.log.error(e);
@@ -72,6 +75,7 @@ export async function buildApp(db, { logger = true, limit = 300 } = {}) {
     });
     await api.register(account);
     await api.register(tenders);
+    await api.register(pictures, { files: store });
     await api.register(presses);
     await api.register(admin);
   });

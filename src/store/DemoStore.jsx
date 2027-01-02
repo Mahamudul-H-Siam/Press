@@ -58,6 +58,16 @@ export function StoreProvider({ children }) {
         });
         return id;
       },
+      // ডেমোতে ছবির ছোট কপিটাই শুধু এই ব্রাউজারে থাকে
+      addPicture: (id, { key, name, width, height, preview, file }) => {
+        const one = { id: key, name, width, height, preview, bytes: file.size };
+        patch((o) => ({ tenders: o.tenders.map((t) => (t.id === id ? { ...t, pictures: [...(t.pictures ?? []), one] } : t)) }));
+        return true;
+      },
+      removePicture: (id, picture) => {
+        patch((o) => ({ tenders: o.tenders.map((t) => (t.id === id ? { ...t, pictures: t.pictures.filter((x) => x.id !== picture) } : t)) }));
+        return true;
+      },
       addBid: (bid) => {
         patch((o) => {
           const id = `${bid.tender}-${MY_PRESS}`;
@@ -122,7 +132,8 @@ export function StoreProvider({ children }) {
   // রেট শুধু কাজটা যে কোম্পানির সে আর যাচাই দল দেখে। প্রেস দেখে খোলা কাজের বাজেট, আর যেখানে নিজে দর দিয়েছে।
   const ownsRates = (t) => s.role === 'admin' || (s.role === 'buyer' && t.buyerId === s.company);
   const runs = (t) => (s.role === 'buyer' && t.buyerId === s.company) || (s.role === 'admin' && !!t.source);
-  const seesMoney = (t) => t.noBudget || ownsRates(t) || (s.role === 'press' && (isOpen(t) || s.bids.some((b) => b.tender === t.id && b.press === MY_PRESS)));
+  const seesPictures = (t) => ownsRates(t) || (s.role === 'press' && (isOpen(t) || s.bids.some((b) => b.tender === t.id && b.press === MY_PRESS)));
+  const seesMoney = (t) => t.noBudget || seesPictures(t);
 
   const me = { ...self, tier: s.myTier, status: 'approved', request: s.queue.find((q) => q.id === 'upgrade')?.status };
   // দর চলার সময় প্রেস শুধু নিজের দর দেখে, আর কোম্পানি ও অ্যাডমিন শুধু কয়টা এসেছে সেটা
@@ -146,5 +157,5 @@ export function StoreProvider({ children }) {
   const companies = [...COMPANIES, ...OUTSIDE, ...s.added];
   const companyOf = (id) => companies.find((c) => c.id === id) ?? companies[0];
 
-  return <Ctx.Provider value={{ ...s, ...api, bids, questions, papers, checks, profileOf, loads, me, companies, companyOf, runs, pressOf, bidsOn, seesMoney, ownsRates }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ...s, ...api, bids, questions, papers, checks, profileOf, loads, me, companies, companyOf, runs, pressOf, bidsOn, seesMoney, seesPictures, ownsRates }}>{children}</Ctx.Provider>;
 }

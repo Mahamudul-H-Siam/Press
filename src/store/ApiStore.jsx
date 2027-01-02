@@ -7,16 +7,28 @@ import { Ctx } from './context';
 import { errorText } from './errors';
 
 // আসল সাইট: সব ডেটা সার্ভারের ডাটাবেজ থেকে আসে। রেট দেখার অনুমতি না থাকলে সার্ভার সেটা পাঠায়ই না।
+// body সাধারণত JSON, আর ছবি হলে ফাইলটা যেমন আছে তেমনই যায়
 async function call(method, path, body) {
   let res;
   try {
-    res = await fetch(`/api${path}`, { method, headers: body && { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    res = await fetch(`/api${path}`, { method, headers: body && { 'content-type': body instanceof Blob ? body.type : 'application/json' }, body: body instanceof Blob ? body : body && JSON.stringify(body) });
   } catch {
     throw new Error('offline');
   }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) throw new Error(data?.error ?? (res.status >= 502 ? 'offline' : 'server'));
   return data;
+}
+// সার্ভার একসাথে অল্প কয়টা ছবি নেয়, তাই ব্যস্ত থাকলে একটু পরে আবার
+async function patiently(fn) {
+  for (let i = 1; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e.message !== 'busy' || i === 5) throw e;
+      await new Promise((done) => { setTimeout(done, i * 2000); });
+    }
+  }
 }
 async function allPages(query) {
   const out = [];
@@ -123,6 +135,8 @@ export function StoreProvider({ children }) {
         call('GET', '/companies').then((companies) => set((o) => ({ ...o, companies })), () => {});
         return id;
       }),
+      addPicture: act((id, { file, name }) => patiently(() => save('POST', `${at(id)}/pictures?name=${encodeURIComponent(name.slice(-200))}`, file))),
+      removePicture: act((id, picture) => save('DELETE', `${at(id)}/pictures/${picture}`)),
       addBid: act(({ tender, ...bid }) => save('PUT', `${at(tender)}/bid`, bid)),
       shortlist: act((b) => save('PUT', `${at(b.tender)}/shortlist`, { press: b.press, on: b.status !== 'short' })),
       pickTop: act((id, count) => save('PUT', `${at(id)}/top`, { count })),
@@ -150,7 +164,7 @@ export function StoreProvider({ children }) {
     const runs = (t) => (s.role === 'buyer' && t.buyerId === company) || (s.role === 'admin' && !!t.source);
     return {
       ...s, ...api, load: ask, company, companyOf, pressOf, ownsRates, runs,
-      profileOf: (id) => s.profiles[id], myTier: s.me?.tier, bidsOn: (t) => t.bidCount, seesMoney: (t) => t.noBudget || t.max != null,
+      profileOf: (id) => s.profiles[id], myTier: s.me?.tier, bidsOn: (t) => t.bidCount, seesMoney: (t) => t.noBudget || t.max != null, seesPictures: (t) => t.pictures.length === t.pictureCount,
     };
   }, [s, api, ask]);
 

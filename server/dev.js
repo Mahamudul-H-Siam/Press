@@ -11,7 +11,7 @@ const SAMPLE = 'press-sample';
 if (process.env.NODE_ENV === 'production') throw new Error('Use npm start in production');
 
 if (!process.env.DATABASE_URL) {
-  if (process.argv.includes('--reset')) await rm('.data/press-db', { recursive: true, force: true });
+  if (process.argv.includes('--reset')) for (const x of ['press-db', 'pictures']) await rm(`.data/${x}`, { recursive: true, force: true });
   await mkdir('.data', { recursive: true });
 }
 const db = await openDb();
