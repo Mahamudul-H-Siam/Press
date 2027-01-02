@@ -8,7 +8,7 @@ import { clean, ids, obj, text } from '../schema.js';
 import { slugFor } from './account.js';
 
 const one = (list) => ({ enum: list.map((x) => x.id) });
-const code = { params: obj({ code: { type: 'string', pattern: '^PR-\\d{1,12}$' } }) };
+export const code = { params: obj({ code: { type: 'string', pattern: '^PR-\\d{1,12}$' } }) };
 const money = { type: 'number', minimum: 0, maximum: 1e9 };
 const taka = (v) => Math.round(v * 100) / 100;
 
@@ -26,7 +26,7 @@ export const materialRows = (t) => materialsOf(t).map((r, position) => ({
 
 // কাজটা যার: কোম্পানির নিজের টেন্ডার, আর বাইরের কোম্পানির হলে Press-এর দল
 const RUNS = `(t.company_id = $2::uuid or ($3::text = 'admin' and t.source_url is not null))`;
-const owned = async (t, v, tender) => {
+export const owned = async (t, v, tender) => {
   const [row] = await t.query(`select t.id, t.status::text as status, t.final_called_at is not null as called, ${OPEN} as sealed from tenders t where t.code = $1 and ${RUNS} for update`, [tender, v.companyId, v.role]);
   if (!row) throw new Oops(404, 'not_found');
   return row;

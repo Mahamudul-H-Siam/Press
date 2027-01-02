@@ -43,6 +43,7 @@ erDiagram
   companies ||--o{ tenders : posts
   tenders ||--o{ tender_materials : needs
   tenders ||--o{ tender_finishes : needs
+  tenders ||--o{ tender_pictures : shows
   tenders ||--o{ bids : receives
   presses ||--o{ bids : sends
   tenders ||--o{ questions : about
@@ -78,6 +79,11 @@ A company's tenders are listed like email: a category menu on one side, and only
 A tender from a company's website can have no budget. Everyone then sees "Budget not stated".
 
 These rules are in `server/queries.js` and tested in `test/rates.test.js` and `test/fair.test.js`. They cover the site and its API. Someone with the database password can still read the tables, so keep that to as few people as possible.
+
+## Tender Pictures
+A company adds the pictures to print while it posts a tender, or later on the tender page until bidding ends. Every picture must be 5K: at least 5,120 pixels on the long side, JPG or PNG, up to 40 MB, 30 per tender. The browser checks the size before sending, the server opens the file and checks again, and the `tender_pictures` table refuses anything smaller. The rule is in `src/lib/picture.js`.
+
+The original file is kept exactly as given in S3-style storage (`server/files.js`, settings in `.env.example`), and a small copy in the database is shown on the page. Pictures are seen by the same people as the budget. Others only see how many there are. On your own computer the files go to `.data/pictures`. The demo checks the size too, but keeps only a small copy in the browser.
 
 ## Press Profiles
 A press uploads each paper once (`press_papers`, file in `press_paper_files`, PDF or picture up to 3 MB). An admin checks it. Companies then see it on `/presses/<press>` next to the tenders the press has won here, which the site records itself. A verified company can open the file once a tender the press bid on has closed.
@@ -126,8 +132,9 @@ server/
   db/          connection, table changes (migrations) and sample data
   routes/      the API: accounts, tenders, press profiles, admin
   queries.js   everything that is read, and who may see rates
+  files.js     where the original pictures are kept
   auth.js      passwords, sessions and log in
-test/          tests for rates, tenders and accounts
+test/          tests for rates, tenders, pictures and accounts
 public/        icon and the picture shown when a link is shared
 .github/       runs the tests, and publishes the demo
 ```

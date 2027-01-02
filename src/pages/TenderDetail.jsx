@@ -6,6 +6,7 @@ import Decide from '../components/Decide';
 import FinalCall from '../components/FinalCall';
 import FitCheck from '../components/FitCheck';
 import MaterialList from '../components/MaterialList';
+import TenderPictures from '../components/Pictures';
 import SizeSheet from '../components/SizeSheet';
 import { BidStatus, Hidden, Receipt, TierTag, Verified, Wait } from '../components/Bits';
 import { TIERS, tierFor } from '../data/tiers';
@@ -194,6 +195,7 @@ export default function TenderDetail() {
             <h2>{tx('যা যা ম্যাটেরিয়াল লাগবে', 'Materials needed')}</h2>
             <MaterialList t={t} className="mt-5" />
           </section>
+          <TenderPictures t={t} />
           {role === 'press' && <PressSide t={t} tier={tier} bids={bids} />}
           {!role && isOpen(t) && (
             <div className="fill fill-ink p-6 sm:p-8">

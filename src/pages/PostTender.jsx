@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import SizeSheet from '../components/SizeSheet';
 import MaterialList from '../components/MaterialList';
+import { PictureGrid, PictureInput } from '../components/Pictures';
 import TenderCard from '../components/TenderCard';
 import { PageHead } from '../components/Bits';
 import { TIERS, tierFor } from '../data/tiers';
@@ -19,8 +20,8 @@ const LEAVES = ['book', 'calendar', 'cheque', 'stationery'];
 
 // outside: অ্যাডমিন অন্য কোম্পানির সাইটের টেন্ডার তোলে, তাই কোম্পানির নাম আর মূল লিংকও লাগে, আর বাজেট না জানলেও চলে
 export default function PostTender({ outside = false }) {
-  const { addTender, company, companyOf } = useStore();
-  const { tx, L, list } = useLang();
+  const { addTender, addPicture, company, companyOf } = useStore();
+  const { tx, L, n, list } = useLang();
   const go = useNavigate();
   const [f, setF] = useState({
     type: 'carton', title: '', qty: '', size: '', paper: 'card300', colors: '4/0', finishes: [], leaves: '',
@@ -31,6 +32,8 @@ export default function PostTender({ outside = false }) {
   const toggle = (x) => setF({ ...f, finishes: f.finishes.includes(x) ? f.finishes.filter((y) => y !== x) : [...f.finishes, x] });
 
   const [busy, setBusy] = useState(false);
+  const [pictures, setPictures] = useState([]);
+  const [sending, setSending] = useState(0); // কত নম্বর ছবি যাচ্ছে
   const submit = async (e) => {
     e.preventDefault();
     if (!t.qty) return toast(tx('কত পিস লাগবে লিখুন', 'Enter how many pieces you need'));
@@ -41,9 +44,16 @@ export default function PostTender({ outside = false }) {
     // কোন কোম্পানির কাজ সেটা সার্ভার লগইন থেকেই জানে
     const { buyer: _b, buyerId: _i, company: name, source, min, max, ...job } = t;
     const id = await addTender({ ...job, ...(!blank && { min, max }), ...(outside && { company: name, source }) });
-    setBusy(false);
-    if (!id) return;
-    toast(tx('টেন্ডার খোলা হয়েছে', 'Your tender is open'));
+    if (!id) return setBusy(false);
+    // ছবি যায় টেন্ডার খোলার পর, একটা একটা করে। মাঝপথে আটকালে বাকিগুলো টেন্ডারের পাতা থেকে দেওয়া যায়।
+    let sent = 0;
+    for (const p of pictures) {
+      setSending(sent + 1);
+      if (!(await addPicture(id, p))) break;
+      sent += 1;
+    }
+    const left = pictures.length - sent;
+    toast(left ? tx(`টেন্ডার খোলা হয়েছে, কিন্তু ${n(left)}টা ছবি যায়নি। এই পাতা থেকে আবার দিন।`, `Your tender is open, but ${left} picture${left === 1 ? '' : 's'} did not go. Add again on this page.`) : tx('টেন্ডার খোলা হয়েছে', 'Your tender is open'));
     go(`/tenders/${id}`);
   };
 
@@ -98,7 +108,15 @@ export default function PostTender({ outside = false }) {
             <label className="label mt-5" htmlFor="p-note">{tx('আর কিছু জানানোর আছে?', 'Anything else?')}</label>
             <textarea id="p-note" className="field" rows="3" value={f.note} onChange={on('note')} placeholder={tx('ডেলিভারি কয় ধাপে, ফাইল রেডি কি না, বিশেষ কোনো শর্ত', 'Delivery lots, whether files are ready, special terms')} />
           </fieldset>
-          <button type="submit" className="btn btn-main" disabled={busy}>{tx('টেন্ডার খুলুন', 'Open the tender')}</button>
+          <fieldset>
+            {legend(tx('যে ছবিগুলো ছাপা হবে', 'Pictures to print'))}
+            <PictureInput have={pictures.length} busy={busy} onAdd={(more) => setPictures((old) => [...old, ...more])} status={pictures.length ? tx(`${n(pictures.length)}টা ছবি ঠিক আছে`, `${pictures.length} picture${pictures.length === 1 ? '' : 's'} ready`) : ''} />
+            {pictures.length > 0 && <PictureGrid className="mt-6" pictures={pictures} busy={busy} onRemove={(p) => setPictures((old) => old.filter((x) => x.key !== p.key))} />}
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-4">
+            <button type="submit" className="btn btn-main" disabled={busy}>{tx('টেন্ডার খুলুন', 'Open the tender')}</button>
+            <p role="status">{busy && sending > 0 && tx(`${n(pictures.length)}টার মধ্যে ${n(sending)} নম্বর ছবি যাচ্ছে। পাতাটা বন্ধ করবেন না।`, `Sending picture ${sending} of ${pictures.length}. Keep this page open.`)}</p>
+          </div>
         </form>
         <aside>
           <div className="lg:sticky lg:top-[100px]">

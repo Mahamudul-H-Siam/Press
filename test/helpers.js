@@ -1,7 +1,11 @@
 import { randomBytes } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { buildApp } from '../server/app.js';
 import { openDb } from '../server/db/index.js';
 import { migrate } from '../server/db/migrate.js';
+import { openFiles } from '../server/files.js';
 import { loadSample } from '../server/db/sample.js';
 
 export const PASSWORD = 'sample-for-tests';
@@ -24,7 +28,8 @@ export async function start() {
   }
   await migrate(db);
   await loadSample(db, PASSWORD);
-  const app = await buildApp(db, { logger: false, limit: 100000 });
+  const dir = await mkdtemp(join(tmpdir(), 'press-pictures-'));
+  const app = await buildApp(db, { logger: false, limit: 100000, files: openFiles({ env: {}, dir }) });
   let ip = 0;
 
   // একজন ব্যবহারকারীর ব্রাউজারের মতো: কুকি মনে রাখে
@@ -44,7 +49,7 @@ export async function start() {
     if (res.status !== 200) throw new Error(`login failed for ${name}: ${res.status}`);
     return go;
   };
-  return { db, app, browser, as, stop: async () => { await app.close(); await db.close(); await drop(); } };
+  return { db, app, dir, browser, as, stop: async () => { await app.close(); await db.close(); await drop(); await rm(dir, { recursive: true, force: true }); } };
 }
 
 export const inDays = (n) => new Date(Date.now() + 6 * 3600000 + n * 86400000).toISOString().slice(0, 10);
