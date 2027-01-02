@@ -48,32 +48,32 @@ export default function Tenders() {
     <>
       <div className="bg-accent-2">
         <div className="wrap py-12 sm:py-16">
-          <h1 className="text-display-s">{tx('ছাপার কাজ খুঁজুন', 'Find print jobs')}</h1>
-          <p className="mt-3 max-w-[60ch] text-lg">{tx('Press এ দেওয়া কাজ আর কোম্পানির নিজের ওয়েবসাইটের টেন্ডার, সব এক জায়গায়। সবগুলোতে এখান থেকেই দর দিন।', 'Jobs posted on Press and tenders from companies’ own websites, all in one place. Bid on any of them from here.')}</p>
+          <h1 className="text-display-s">{tx('টেন্ডার খুঁজুন', 'Find tenders')}</h1>
+          <p className="mt-3 max-w-[60ch] text-lg">{tx('Press এ দেওয়া টেন্ডার আর কোম্পানির নিজের ওয়েবসাইটের টেন্ডার, সব এক জায়গায়। সবগুলোতে এখান থেকেই দর দিন।', 'Tenders posted on Press and on companies’ own websites, all in one place. Bid on any of them from here.')}</p>
           <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-3">
             <div className="col-span-2 lg:col-span-1">
               <label className="label" htmlFor="f-q">{tx('খুঁজুন', 'Search')}</label>
               <div className="relative">
                 <Search className="absolute top-3.5 left-4 size-5" aria-hidden="true" />
-                <input id="f-q" type="search" className="field" style={{ paddingLeft: 44 }} value={f.q} onChange={on('q')} placeholder={tx('কাজ, কোম্পানি বা কাগজ', 'Job, company or paper')} />
+                <input id="f-q" type="search" className="field" style={{ paddingLeft: 44 }} value={f.q} onChange={on('q')} placeholder={tx('টেন্ডার, কোম্পানি বা কাগজ', 'Tender, company or paper')} />
               </div>
             </div>
-            {select('type', tx('কাজের ধরন', 'Kind of job'), tx('সব ধরন', 'All kinds'), JOB_TYPES.map((j) => [j.id, L(j)]))}
+            {select('type', tx('ক্যাটাগরি', 'Category'), tx('সব ক্যাটাগরি', 'All categories'), JOB_TYPES.map((j) => [j.id, L(j)]))}
             {select('company', tx('কোম্পানি', 'Company'), tx('সব কোম্পানি', 'All companies'), companies.map((c) => [c.id, L(c.name)]))}
             {select('place', tx('ডেলিভারির জায়গা', 'Deliver to'), tx('সব জেলা', 'All districts'), PLACES.map((p) => [p.id, L(p)]))}
-            {select('tier', tx('কাজের আকার', 'Job size'), tx('সব আকার', 'All sizes'), TIERS.map((t) => [t.level, L(t.range)]))}
+            {select('tier', tx('টেন্ডারের আকার', 'Tender size'), tx('সব আকার', 'All sizes'), TIERS.map((t) => [t.level, L(t.range)]))}
             {select('sort', tx('আগে দেখান', 'Show first'), null, [['deadline', tx('যেটার সময় কম', 'Closing soonest')], ...(role === 'press' || role === 'admin' ? [['budget', tx('যেটার বাজেট বেশি', 'Biggest budget')]] : [])])}
           </div>
         </div>
       </div>
       {state !== 'ready' ? <div className="wrap py-10"><Wait state={state} retry={() => load('open', '')} /></div> : <div className="wrap py-10">
-        <h2 className="mb-8 text-xl" aria-live="polite">{tx(`${n(list.length)}টা কাজে দর চলছে`, `${list.length} job${list.length === 1 ? '' : 's'} open for bids`)}</h2>
+        <h2 className="mb-8 text-xl" aria-live="polite">{tx(`${n(list.length)}টা টেন্ডারে দর চলছে`, `${list.length} tender${list.length === 1 ? '' : 's'} open for bids`)}</h2>
         {list.length ? (
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{list.map((t, i) => <TenderCard key={t.id} t={t} i={i} />)}</div>
         ) : (
           <div className="rounded-card bg-paper-2 p-10">
-            <p className="text-lg">{tx('এই হিসাবে কোনো কাজ মেলেনি।', 'No jobs match these filters.')}</p>
-            <button type="button" className="btn btn-solid mt-4" onClick={() => save(EMPTY)}>{tx('সব কাজ দেখুন', 'See every job')}</button>
+            <p className="text-lg">{tx('এই হিসাবে কোনো টেন্ডার মেলেনি।', 'No tenders match these filters.')}</p>
+            <button type="button" className="btn btn-solid mt-4" onClick={() => save(EMPTY)}>{tx('সব টেন্ডার দেখুন', 'See all tenders')}</button>
           </div>
         )}
       </div>}

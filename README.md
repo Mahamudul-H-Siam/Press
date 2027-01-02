@@ -63,12 +63,15 @@ To change the tables, add a new file such as `002_add_something.sql`. It runs on
 3. All bids open together. The company, or the admin for an outside tender, picks the best 5 to 7 presses and calls them to the office with a day, an address and the papers to bring. Only the picked presses see those details.
 4. The job goes to one of them.
 
+## Company Inbox
+A company's tenders are listed like email: a category menu on one side, and only the subject (such as "Calendar tender"), the name and the date on the other. No rate shows in the list. Opening a tender shows each press, its rate, the total, the days and all details. Categories and their subjects are in `src/data/options.js`.
+
 ## Who Sees Rates
 | | Budget | Bids |
 |---|---|---|
 | Visitor | no | how many, after bidding ends |
 | Company | its own tenders | its own tenders, after bidding ends; until then how many |
-| Press, after its check | open jobs, and jobs it bid on | only its own |
+| Press, after its check | open tenders, and tenders it bid on | only its own |
 | Press waiting for its check | no | how many, after bidding ends |
 | Admin | all | all, after bidding ends; until then how many |
 
@@ -77,7 +80,7 @@ A tender from a company's website can have no budget. Everyone then sees "Budget
 These rules are in `server/queries.js` and tested in `test/rates.test.js` and `test/fair.test.js`. They cover the site and its API. Someone with the database password can still read the tables, so keep that to as few people as possible.
 
 ## Press Profiles
-A press uploads each paper once (`press_papers`, file in `press_paper_files`, PDF or picture up to 3 MB). An admin checks it. Companies then see it on `/presses/<press>` next to the jobs the press has won here, which the site records itself. A verified company can open the file once a tender the press bid on has closed.
+A press uploads each paper once (`press_papers`, file in `press_paper_files`, PDF or picture up to 3 MB). An admin checks it. Companies then see it on `/presses/<press>` next to the tenders the press has won here, which the site records itself. A verified company can open the file once a tender the press bid on has closed.
 
 ## Put It Online
 It needs a Node.js host and a PostgreSQL database. Settings are environment variables, listed in `.env.example`. Never commit real ones.
@@ -114,7 +117,7 @@ PostgreSQL, Node.js, Fastify, React, Vite, Tailwind CSS, React Router
 src/
   pages/       one file per page
   components/  parts shared by the pages
-  data/        sample companies, jobs, presses, bids and the form options
+  data/        sample companies, tenders, presses, bids and the form options
   i18n/        the English and Bangla switch
   lib/         numbers, dates, money, sizes and the materials estimate
   store/       ApiStore talks to the server, DemoStore keeps the demo in the browser

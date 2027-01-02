@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowUpRight, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import Decide from '../components/Decide';
@@ -77,14 +77,14 @@ function PressSide({ t, tier, bids }) {
         </div>
       )}
       {mine && t.final && t.status === 'open' && <FinalCall t={t} mine />}
-      {t.called && t.status === 'open' && !t.final && <p className="rounded-card bg-paper-2 p-6 text-lg">{mine ? tx('কোম্পানি কয়েকটা প্রেস বেছে নিয়েছে, আপনারটা এবার তাতে নেই।', 'The company has picked its presses, and yours is not among them this time.') : tx('এই কাজে দর নেওয়া শেষ। কোম্পানি কয়েকটা প্রেস বেছে নিয়েছে।', 'Bidding is over. The company has picked a few presses.')}</p>}
+      {t.called && t.status === 'open' && !t.final && <p className="rounded-card bg-paper-2 p-6 text-lg">{mine ? tx('কোম্পানি কয়েকটা প্রেস বেছে নিয়েছে, আপনারটা এবার তাতে নেই।', 'The company has picked its presses, and yours is not among them this time.') : tx('এই টেন্ডারে দর নেওয়া শেষ। কোম্পানি কয়েকটা প্রেস বেছে নিয়েছে।', 'Bidding is over. The company has picked a few presses.')}</p>}
       {isOpen(t) && <FitCheck t={t} />}
       {!isOpen(t) ? null : me.status !== 'approved' ? (
         <p className="rounded-card bg-paper-2 p-6 text-lg">{tx('যাচাই শেষ হলে এখানেই দর দিতে পারবেন।', 'You can bid here once your press is checked.')} <Link to="/supplier" className="link">{tx('যাচাইয়ের অবস্থা দেখুন', 'See where that stands')}</Link></p>
       ) : tier > myTier ? (
         <div className="fill fill-ink p-6 sm:p-8">
-          <h2 className="flex items-center gap-3"><Lock className="size-6 flex-none" aria-hidden="true" />{tx(`এই কাজ ${L(TIERS[tier - 1].name)} ধাপের জন্য`, `This job is for ${L(TIERS[tier - 1].name)} level`)}</h2>
-          <p className="mt-2 max-w-[56ch]">{tx(`আপনার প্রেস এখন ${L(TIERS[myTier - 1].name)} ধাপে। মেশিন আর আগের বড় কাজের কাগজ দিয়ে ধাপ বাড়ানোর আবেদন করতে পারেন।`, `Your press is at ${L(TIERS[myTier - 1].name)} level. Apply to move up with your machine list and records of past large jobs.`)}</p>
+          <h2 className="flex items-center gap-3"><Lock className="size-6 flex-none" aria-hidden="true" />{tx(`এই টেন্ডার ${L(TIERS[tier - 1].name)} ধাপের জন্য`, `This tender is for ${L(TIERS[tier - 1].name)} level`)}</h2>
+          <p className="mt-2 max-w-[56ch]">{tx(`আপনার প্রেস এখন ${L(TIERS[myTier - 1].name)} ধাপে। মেশিন আর আগের বড় কাজের কাগজ দিয়ে ধাপ বাড়ানোর আবেদন করতে পারেন।`, `Your press is at ${L(TIERS[myTier - 1].name)} level. Apply to move up with your machine list and records of past large orders.`)}</p>
           <Link to="/supplier?tab=profile" className="btn btn-light mt-5">{tx('ধাপ বাড়ানোর আবেদন', 'Apply to move up')}</Link>
         </div>
       ) : (
@@ -132,17 +132,20 @@ function Questions({ t }) {
 
 export default function TenderDetail() {
   const { id } = useParams();
-  const { tenders, bids: all, bidsOn, role, setRole, runs, seesMoney, load } = useStore();
+  const { tenders, bids: all, bidsOn, pressOf, role, setRole, runs, seesMoney, load } = useStore();
   const state = useLoad('tender', id);
   const go = useNavigate();
-  const { tx, L, n, qty, budget, date, left, list, bidCount } = useLang();
+  const from = useLocation().state?.back;
+  const { tx, L, n, qty, budget, date, days, lakh, rate, left, list, bidCount } = useLang();
   const t = tenders.find((x) => x.id === id);
   if (!t && (state === 'loading' || state === 'error')) return <div className="wrap py-24"><Wait state={state} retry={() => load('tender', id)} /></div>;
-  if (!t) return <div className="wrap py-24"><h1>{tx('এই কাজটা পাওয়া যায়নি', 'We could not find this job')}</h1><Link to="/tenders" className="btn btn-solid mt-8">{tx('সব কাজ দেখুন', 'See every job')}</Link></div>;
+  if (!t) return <div className="wrap py-24"><h1>{tx('এই টেন্ডারটা পাওয়া যায়নি', 'We could not find this tender')}</h1><Link to="/tenders" className="btn btn-solid mt-8">{tx('সব টেন্ডার দেখুন', 'See all tenders')}</Link></div>;
 
   const bids = all.filter((b) => b.tender === t.id);
   const tier = t.tier ?? tierFor(t.max);
   const owner = runs(t);
+  const back = from ?? (owner ? (role === 'admin' ? '/admin?tab=outside' : '/buyer') : '/tenders');
+  const winner = owner && bids.find((b) => b.status === 'won');
   const specs = [
     [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], [tx('মাপ', 'Size'), L(t.size)], [tx('কাগজ', 'Paper'), L(paperOf(t.paper))], [tx('রঙ', 'Colours'), L(colorOf(t.colors))],
     [tx('ফিনিশিং', 'Finishing'), list(t.finishes.map(finishOf)) || tx('লাগবে না', 'None')], [tx('আগে দেখাতে হবে', 'Show first'), L(proofOf(t.proof))], [tx('ডেলিভারি', 'Deliver to'), L(placeOf(t.place))],
@@ -151,18 +154,18 @@ export default function TenderDetail() {
   return (
     <div className="app">
       <div className="wrap pt-6">
-        <Link to="/tenders" className="link inline-block py-2">{tx('সব কাজ', 'All jobs')}</Link>
-        <div className={`fill fill-${typeOf(t.type).fill} cq mt-3`}>
+        <Link to={back} className="link inline-block py-2">{back === '/tenders' ? tx('সব টেন্ডার', 'All tenders') : tx('টেন্ডারের তালিকায় ফিরুন', 'Back to the tender list')}</Link>
+        <div className={`fill fill-${typeOf(t.type).fill} mt-3`}>
           <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-center">
-            <div>
+            <div className="cq">
               <h1>{L(t.title)}</h1>
               <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-lg">{L(t.buyer)} {t.verified && <Verified />}{t.source && <a href={t.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold underline">{tx(`মূল নোটিশ, ${siteOf(t.source)}`, `Original notice, ${siteOf(t.source)}`)}<ArrowUpRight className="size-5" aria-hidden="true" /><span className="sr-only">{tx('নতুন ট্যাবে খোলে', 'opens in a new tab')}</span></a>}</p>
-              <p className="figure mt-6" style={{ '--fit': '11cqw' }}>{qty(t.qty)}</p>
+              <p className="figure mt-6" style={{ '--fit': '15cqw' }}>{qty(t.qty)}</p>
               <p className="text-lg">{L(UNITS[t.unit])}</p>
               <dl className="dash mt-6 flex flex-wrap gap-x-12 gap-y-4 pt-5">
                 <div><dt className="quiet text-sm">{tx('বাজেট', 'Budget')}</dt><dd className="text-xl font-bold">{seesMoney(t) ? budget(t) : <Hidden />}</dd></div>
-                <div><dt className="quiet text-sm">{tx('শেষ দিন', 'Closes')} {date(t.deadline)}</dt><dd className="text-xl font-bold">{t.status === 'awarded' ? tx('কাজ দেওয়া হয়েছে', 'Awarded') : t.called ? tx('বাছাই চলছে', 'Picking a press') : left(t.deadline)}</dd></div>
-                <div><dt className="quiet text-sm">{tx('দর এসেছে', 'Bids so far')}</dt><dd className="text-xl font-bold">{bidCount(bidsOn(t))}</dd></div>
+                <div><dt className="quiet text-sm">{isOpen(t) ? tx('শেষ দিন', 'Closes') : tx('শেষ হয়েছে', 'Closed')} {date(t.deadline)}</dt><dd className="text-xl font-bold">{t.status === 'awarded' ? tx('কাজ দেওয়া হয়েছে', 'Awarded') : t.called ? tx('বাছাই চলছে', 'Picking a press') : left(t.deadline)}</dd></div>
+                <div><dt className="quiet text-sm">{tx('দর এসেছে', 'Bids')}</dt><dd className="text-xl font-bold">{bidCount(bidsOn(t))}</dd></div>
               </dl>
             </div>
             <SizeSheet size={t.size} />
@@ -172,7 +175,15 @@ export default function TenderDetail() {
 
       {owner && (
         <section className="wrap pt-12">
-          <h2 className="mb-5">{tx('আসা দর', 'Bids received')}</h2>
+          {winner && (
+            <div className={`fill fill-${typeOf(t.type).fill === 'pink' ? 'lime' : 'pink'} mb-10 p-5 sm:p-6`}>
+              <h2>{tx(`কাজ পেয়েছে ${L(pressOf(winner.press).name)}`, `${L(pressOf(winner.press).name)} won this tender`)}</h2>
+              <dl className="mt-4 flex flex-wrap gap-x-12 gap-y-4">
+                {[[tx('মোট টাকা', 'Total'), lakh(bidUnit(winner) * t.qty)], [tx('প্রতি পিস', 'Per piece'), rate(bidUnit(winner))], [tx('সময়', 'Time'), days(winner.days)]].map(([k, v]) => <div key={k}><dt className="quiet text-sm">{k}</dt><dd className="display text-2xl">{v}</dd></div>)}
+              </dl>
+            </div>
+          )}
+          <h2 className="mb-5">{tx('কোন প্রেস কত রেট দিয়েছে', 'What each press bid')}</h2>
           <Decide t={t} bids={bids} />
         </section>
       )}
@@ -180,14 +191,14 @@ export default function TenderDetail() {
       <div className="wrap grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
         <div className="order-2 space-y-12 lg:order-1">
           <section>
-            <h2>{tx('যা যা ম্যাটেরিয়াল লাগবে', 'Materials this job needs')}</h2>
+            <h2>{tx('যা যা ম্যাটেরিয়াল লাগবে', 'Materials needed')}</h2>
             <MaterialList t={t} className="mt-5" />
           </section>
           {role === 'press' && <PressSide t={t} tier={tier} bids={bids} />}
           {!role && isOpen(t) && (
             <div className="fill fill-ink p-6 sm:p-8">
-              <h2>{tx('এই কাজ ধরতে চান?', 'Want this job?')}</h2>
-              <p className="mt-2 max-w-[52ch]">{__DEMO__ ? tx('নমুনা প্রেস হয়ে ঢুকে দেখুন কাজটা মেশিনে মেলে কি না, তারপর দর পাঠান।', 'Enter as the sample press, check the job against your machines, then send a bid.') : tx('প্রেসের অ্যাকাউন্টে ঢুকলে বাজেট দেখা যায়, আর কাজটা আপনার মেশিনে মেলে কি না দেখে দর দেওয়া যায়।', 'Log in to your press account to see the budget, check the job against your machines and bid.')}</p>
+              <h2>{tx('এই কাজ ধরতে চান?', 'Want this work?')}</h2>
+              <p className="mt-2 max-w-[52ch]">{__DEMO__ ? tx('নমুনা প্রেস হয়ে ঢুকে দেখুন টেন্ডারটা মেশিনে মেলে কি না, তারপর দর পাঠান।', 'Enter as the sample press, check the tender against your machines, then send a bid.') : tx('প্রেসের অ্যাকাউন্টে ঢুকলে বাজেট দেখা যায়, আর টেন্ডারটা আপনার মেশিনে মেলে কি না দেখে দর দেওয়া যায়।', 'Log in to your press account to see the budget, check the tender against your machines and bid.')}</p>
               <button type="button" className="btn btn-main mt-6" onClick={() => (__DEMO__ ? setRole('press') : go(`/login?next=/tenders/${t.id}`))}>{tx('প্রেস হয়ে দর দিন', 'Bid as a press')}</button>
             </div>
           )}
@@ -195,7 +206,7 @@ export default function TenderDetail() {
         </div>
 
         <aside className="order-1 lg:order-2">
-          <div className="flex items-center justify-between gap-3"><h2>{tx('জব টিকেট', 'Job ticket')}</h2><TierTag level={tier} /></div>
+          <div className="flex items-center justify-between gap-3"><h2>{tx('টেন্ডারের বিস্তারিত', 'Tender details')}</h2><TierTag level={tier} /></div>
           <dl className="mt-4 border-b-2 border-ink">
             {specs.map(([l, v]) => <div key={l} className="grid grid-cols-[2fr_3fr] gap-4 border-t border-rule py-3 first:border-t-2 first:border-ink"><dt className="text-muted">{l}</dt><dd className="font-bold">{v}</dd></div>)}
           </dl>

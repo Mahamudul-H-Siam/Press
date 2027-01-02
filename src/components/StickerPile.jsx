@@ -82,7 +82,7 @@ function Loose({ t, spot, i, top }) {
       <span className="figure mt-1 block" style={{ '--fit': spot.round ? '15.5cqw' : '17cqw' }}>{qty(t.qty)}</span>
       <span className={spot.round ? 'block max-sm:hidden' : 'block'}>{L(UNITS[t.unit])}</span>
       <span className={`block font-bold ${spot.round ? 'text-sm sm:text-md' : 'dash mt-3 pt-3'}`}>{seesMoney(t) ? budget(t) : left(t.deadline)}</span>
-      <span className="sr-only">{tx('কাজটা দেখুন', 'Open this job')}</span>
+      <span className="sr-only">{tx('টেন্ডারটা দেখুন', 'Open this tender')}</span>
     </Link>
   );
 }
@@ -95,7 +95,7 @@ export default function StickerPile({ tenders }) {
       <div className="pile">
         {tenders.slice(0, SPOT.length).map((t, i) => <Loose key={t.id} t={t} spot={SPOT[i]} i={i} top={top} />)}
       </div>
-      <p className="text-sm text-muted">{tx('স্টিকার ধরে টেনে সরান, ক্লিক করলে কাজটা খুলবে।', 'Drag the stickers around, or click one to open the job.')}</p>
+      <p className="text-sm text-muted">{tx('স্টিকার ধরে টেনে সরান, ক্লিক করলে টেন্ডারটা খুলবে।', 'Drag the stickers around, or click one to open the tender.')}</p>
     </div>
   );
 }

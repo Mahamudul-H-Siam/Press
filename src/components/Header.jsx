@@ -6,7 +6,7 @@ import { useStore } from '../store/Store';
 import { ROLES } from '../data/roles';
 
 const NAV = [
-  ['/tenders', 'ছাপার কাজ', 'Print jobs'],
+  ['/tenders', 'টেন্ডার', 'Tenders'],
   ['/companies', 'কোম্পানি', 'Companies'],
   ['/about', 'যেভাবে চলে', 'How it works'],
   ['/pricing', 'প্রেসের ধাপ', 'Press levels'],

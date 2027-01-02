@@ -23,7 +23,7 @@ export default function PressProfile() {
       <div className="wrap space-y-12 py-10">
         <Figures items={[
           [tx('যাচাই করা কাগজ', 'Checked papers'), n(p.papers.length)],
-          [tx('Press-এ পাওয়া কাজ', 'Jobs won on Press'), n(p.won)],
+          [tx('Press-এ পাওয়া টেন্ডার', 'Tenders won on Press'), n(p.won)],
           ...(p.since ? [[tx('কবে থেকে চলছে', 'Running since'), n(p.since).replace(/[,٬]/g, '')]] : []),
         ]} />
         <div className="grid gap-12 lg:grid-cols-2">
@@ -44,13 +44,13 @@ export default function PressProfile() {
         </section>
           </div>
           <section>
-            <h2>{tx('Press-এ পাওয়া কাজ', 'Jobs won on Press')}</h2>
+            <h2>{tx('Press-এ পাওয়া টেন্ডার', 'Tenders won on Press')}</h2>
             <p className="mt-1 text-sm text-muted">{tx('এই তালিকা সাইট নিজে রাখে, প্রেস বদলাতে পারে না।', 'The site keeps this list. The press cannot change it.')}</p>
             <ul className="mt-4 divide-y divide-rule border-y border-rule">
               {p.works.slice(0, all ? undefined : 8).map((w) => <li key={w.id} className="py-4"><Link to={`/tenders/${w.id}`} className="link text-lg">{L(w.title)}</Link><p>{L(w.buyer)}</p><p className="text-sm text-muted">{n(w.qty)} {L(UNITS[w.unit])}{w.on && `, ${date(w.on)}`}</p></li>)}
-              {!p.works.length && <li className="py-5">{tx('এখনো কোনো কাজ পায়নি।', 'No jobs won yet.')}</li>}
+              {!p.works.length && <li className="py-5">{tx('এখনো কোনো টেন্ডার পায়নি।', 'No tenders won yet.')}</li>}
             </ul>
-            {!all && p.works.length > 8 && <button type="button" className="btn btn-sm mt-4" onClick={() => setAll(true)}>{tx('আরও কাজ দেখুন', 'Show more jobs')}</button>}
+            {!all && p.works.length > 8 && <button type="button" className="btn btn-sm mt-4" onClick={() => setAll(true)}>{tx('আরও টেন্ডার দেখুন', 'Show more tenders')}</button>}
           </section>
         </div>
       </div>

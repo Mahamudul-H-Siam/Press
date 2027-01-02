@@ -66,10 +66,10 @@ export default function PostTender({ outside = false }) {
             </fieldset>
           )}
           <fieldset>
-            {legend(tx('কাজ', 'The job'))}
+            {legend(tx('টেন্ডার', 'The tender'))}
             <div className="mb-5 flex flex-wrap gap-2">{JOB_TYPES.map((j) => <button type="button" key={j.id} className="chip" aria-pressed={f.type === j.id} onClick={() => setF({ ...f, type: j.id })}>{L(j)}</button>)}</div>
             <div className="grid gap-4 sm:grid-cols-2">
-              {input('title', tx('কাজের নাম', 'Job name'), { placeholder: tx('যেমন: চায়ের প্যাকেট', 'For example: tea boxes') })}
+              {input('title', tx('টেন্ডারের নাম', 'Tender name'), { placeholder: tx('যেমন: চায়ের প্যাকেট', 'For example: tea boxes') })}
               {input('qty', tx('কত পিস', 'How many pieces'), { inputMode: 'numeric', placeholder: tx('৫০০০০', '50000') })}
             </div>
           </fieldset>

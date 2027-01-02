@@ -4,7 +4,7 @@ import { materialsOf } from '../lib/materials';
 export const useAmount = () => {
   const { tx, L, n } = useLang();
   const kg = (v) => (v >= 1000 ? `${n(Math.round(v / 100) / 10)} ${tx('টন', 'tonnes')}` : `${n(Math.round(v))} ${tx('কেজি', 'kg')}`);
-  return (r) => (r.amount ? `${n(r.amount)} ${L(r.unit)}${r.kg ? `, ${kg(r.kg)}` : ''}` : tx('কাজ অনুযায়ী', 'As the job needs'));
+  return (r) => (r.amount ? `${n(r.amount)} ${L(r.unit)}${r.kg ? `, ${kg(r.kg)}` : ''}` : tx('কাজ অনুযায়ী', 'As the order needs'));
 };
 
 // এক টেন্ডারের সব ম্যাটেরিয়াল: কী, কেমন, কতটুকু
@@ -24,7 +24,7 @@ export default function MaterialList({ t, className = '' }) {
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-sm text-muted">{paged ? tx('এক পাতার হিসাব। কত পাতা লাগবে তা কাজে লেখা নেই।', 'Counted for one sheet each, because the job does not say how many.') : tx('২৮ × ৪০ ইঞ্চি শিট ধরে আনুমানিক হিসাব, ৫% নষ্টসহ।', 'Estimated on 28 × 40 inch sheets, with 5% waste included.')}</p>
+      <p className="mt-2 text-sm text-muted">{paged ? tx('এক পাতার হিসাব। কত পাতা লাগবে তা টেন্ডারে লেখা নেই।', 'Counted for one sheet each, because the tender does not say how many.') : tx('২৮ × ৪০ ইঞ্চি শিট ধরে আনুমানিক হিসাব, ৫% নষ্টসহ।', 'Estimated on 28 × 40 inch sheets, with 5% waste included.')}</p>
     </div>
   );
 }

@@ -26,7 +26,7 @@ const tenders = [
   t('PR-107', 'calendar', p('ডেস্ক ক্যালেন্ডার', 'Desk calendars'), 'sobujpata', 'sylhet', 25000, 'piece', p('৯ × ৬.৫ ইঞ্চি', '9 × 6.5 inch'), 'card250', '4/4', ['wireo', 'matt'], 'print', 1800000, 2200000, 9,
     p('নিচে ২ মিমি বোর্ডের স্ট্যান্ড। পাঁচটা শহরে আলাদা করে পাঠাতে হবে।', 'Stand made of 2 mm board. Ship separately to five cities.'), { leaves: 7 }),
   t('PR-108', 'stationery', p('প্রেসক্রিপশন প্যাড', 'Prescription pads'), 'sebaloy', 'khulna', 4000, 'pad', p('A5, ১০০ পাতা', 'A5, 100 sheets'), 'offset80', '2/0', ['pad'], 'digital', 300000, 400000, 12,
-    p('তিরিশজন ডাক্তারের আলাদা নাম। প্রতি তিন মাসে আবার একই কাজ আসবে।', 'Thirty doctors, each with their own name. The same job repeats every three months.'), { verified: false, leaves: 100, same: true }),
+    p('তিরিশজন ডাক্তারের আলাদা নাম। প্রতি তিন মাসে আবার একই কাজ আসবে।', 'Thirty doctors, each with their own name. The same order repeats every three months.'), { verified: false, leaves: 100, same: true }),
   t('PR-109', 'bag', p('মেলার শপিং ব্যাগ', 'Fair shopping bags'), 'meghmala', 'dhaka', 30000, 'piece', p('১২ × ১৬ × ৪ ইঞ্চি', '12 × 16 × 4 inch'), 'kraft170', '2/0', ['paste', 'handle'], 'dummy', 650000, 800000, 16,
     p('সুতার হাতল। ব্যাগে অন্তত তিন কেজি ওজন নিতে হবে।', 'Cotton rope handles. Each bag must carry at least three kilos.')),
   t('PR-110', 'banner', p('শোরুমের ব্যানার', 'Showroom banners'), 'duralap', 'cumilla', 600, 'piece', p('৮ × ৪ ফুট', '8 × 4 ft'), 'flex', '4/0', ['eyelet'], 'digital', 450000, 600000, 7,

@@ -17,7 +17,7 @@ export default function RateTable({ tenders }) {
     .filter((x) => x.item === t.item && x.deadline < t.deadline && given(x))
     .sort((a, b) => b.deadline.localeCompare(a.deadline))[0];
   const rows = tenders.filter((t) => t.deadline.startsWith(at)).sort((a, b) => b.deadline.localeCompare(a.deadline));
-  const H = { bids: tx('দর', 'Bids'), low: tx('সবচেয়ে কম', 'Lowest'), high: tx('সবচেয়ে বেশি', 'Highest'), won: tx('যে রেটে দেওয়া', 'Rate given'), total: tx('মোট', 'Total'), last: tx('আগের বার', 'Last time') };
+  const H = { bids: tx('দর', 'Bids'), low: tx('সবচেয়ে কম', 'Lowest'), high: tx('সবচেয়ে বেশি', 'Highest'), won: tx('যে রেটে দেওয়া', 'Winning rate'), total: tx('মোট', 'Total'), last: tx('আগের বার', 'Last time') };
 
   return (
     <div>
@@ -39,11 +39,11 @@ export default function RateTable({ tenders }) {
                 const diff = was && mine ? Math.round(((mine - was) / was) * 100) : 0;
                 return (
                   <tr key={t.id} className="border-t border-rule align-top">
-                    <td className="px-4 py-4"><div className="text-left"><Link to={`/buyer?tab=bids&job=${t.id}`} className="link">{L(t.title)}</Link></div></td>
+                    <td className="px-4 py-4"><div className="text-left"><Link to={`/tenders/${t.id}`} className="link">{L(t.title)}</Link></div></td>
                     <td data-l={H.bids} className="px-4 py-4">{n(bidsOn(t))}</td>
                     <td data-l={H.low} className="px-4 py-4">{units.length ? rate(low) : '-'}</td>
                     <td data-l={H.high} className="px-4 py-4">{units.length ? rate(Math.max(...units)) : '-'}</td>
-                    <td data-l={H.won} className="px-4 py-4">{won ? <span className="display text-xl">{rate(mine)}</span> : isOpen(t) ? tx('দর চলছে', 'Still open') : tx('দেওয়া হয়নি', 'Not given yet')}</td>
+                    <td data-l={H.won} className="px-4 py-4">{won ? <span className="display text-xl">{rate(mine)}</span> : isOpen(t) ? tx('দর চলছে', 'Still open') : tx('দেওয়া হয়নি', 'Not awarded yet')}</td>
                     <td data-l={H.total} className="px-4 py-4 font-bold whitespace-nowrap">{mine ? lakh(mine * t.qty) : '-'}</td>
                     <td data-l={H.last} className="px-4 py-4"><div>{was ? <>{rate(was)}{mine > 0 && <span className="block text-sm font-bold">{diff > 0 ? tx(`এবার ${n(diff)}% বেশি`, `${diff}% higher now`) : diff < 0 ? tx(`এবার ${n(-diff)}% কম`, `${-diff}% lower now`) : tx('একই', 'The same')}</span>}</> : tx('প্রথমবার', 'First time')}</div></td>
                   </tr>
@@ -53,7 +53,7 @@ export default function RateTable({ tenders }) {
           </table>
         </div>
       ) : <p className="mt-6 rounded-card bg-paper-2 p-8">{tx('এই মাসে কোনো টেন্ডার নেই।', 'No tenders in this month.')}</p>}
-      <p className="mt-3 text-sm text-muted">{tx('রেট প্রতি পিসের। কাজ দেওয়া না হলে মোট আর তুলনা সবচেয়ে কম দর ধরে।', 'Rates are per piece. Until a job is given, the total and comparison use the lowest bid.')}</p>
+      <p className="mt-3 text-sm text-muted">{tx('রেট প্রতি পিসের। টেন্ডার কাউকে দেওয়া না হলে মোট আর তুলনা সবচেয়ে কম দর ধরে।', 'Rates are per piece. Until a tender is awarded, the total and comparison use the lowest bid.')}</p>
     </div>
   );
 }

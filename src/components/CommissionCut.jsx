@@ -14,7 +14,7 @@ export default function CommissionCut() {
       <div className="wrap gap-section-s grid items-center gap-12 lg:grid-cols-[5fr_7fr] lg:gap-16">
         <div>
           <h2>{tx('দালাল কত টাকা কেটে রাখে?', 'How much does the middleman keep?')}</h2>
-          <p className="lead mt-4">{tx('আপনার শেষ কাজটার হিসাব বসিয়ে দেখুন।', 'Put in the numbers from your last job.')}</p>
+          <p className="lead mt-4">{tx('আপনার শেষ কাজটার হিসাব বসিয়ে দেখুন।', 'Put in the numbers from your last order.')}</p>
           <div className="mt-8 space-y-5">
             <label htmlFor="cut-value" className="block">
               <span className="flex justify-between gap-4 font-bold"><span>{tx('কোম্পানি দিচ্ছে', 'The company pays')}</span><span>{lakh(total)}</span></span>

@@ -5,7 +5,7 @@ import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 
 const WHO = {
-  press: [null, { bn: 'কাজ খুঁজুন, দর দিন, ফল দেখুন', en: 'Find jobs, send bids, see the result' }],
+  press: [null, { bn: 'টেন্ডার খুঁজুন, দর দিন, ফল দেখুন', en: 'Find tenders, send bids, see the result' }],
   admin: [{ bn: 'যাচাই দল', en: 'Checking team' }, { bn: 'নতুন প্রেস আর কোম্পানি যাচাই করুন', en: 'Check new presses and companies' }],
 };
 

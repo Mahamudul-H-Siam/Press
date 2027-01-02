@@ -23,7 +23,7 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
   const { tx, L, lakh, rate, days, n } = useLang();
   const [sort, setSort] = useState('price');
   const [all, setAll] = useState(false);
-  if (!bids.length) return <p className="rounded-card bg-paper-2 p-8">{tx('এই কাজে কোনো দর আসেনি।', 'No bids came in for this job.')}</p>;
+  if (!bids.length) return <p className="rounded-card bg-paper-2 p-8">{tx('এই টেন্ডারে কোনো দর আসেনি।', 'No bids came in for this tender.')}</p>;
 
   const sorted = [...bids].sort(SORT[sort][1]);
   // দর অনেক হলে আগে দশটা, তবে বাছাই করা কেউ যেন লুকিয়ে না থাকে
@@ -32,7 +32,7 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
   const low = Math.min(...bids.map(bidUnit));
   const fast = Math.min(...bids.map((b) => b.days));
   const can = onAward && tender.status === 'open';
-  const H = { unit: tx('প্রতি পিস', 'Per piece'), total: tx('মোট', 'Total'), time: tx('সময়', 'Time'), similar: tx('একই রকম কাজ', 'Similar jobs') };
+  const H = { unit: tx('প্রতি পিস', 'Per piece'), total: tx('মোট', 'Total'), time: tx('সময়', 'Time'), similar: tx('একই রকম কাজ', 'Similar work') };
 
   return (
     <div className="overflow-hidden rounded-card bg-white text-ink">
@@ -80,7 +80,7 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
                   <td className="px-4 py-4">
                     <div className="flex flex-wrap justify-end gap-2">
                       {!tender.called && <button type="button" className="btn btn-sm" onClick={() => onShortlist(b)}>{b.status === 'short' ? tx('তালিকা থেকে সরান', 'Remove from shortlist') : tx('বাছাই করুন', 'Shortlist')}</button>}
-                      {(!tender.called || b.status === 'short') && <button type="button" className="btn btn-sm btn-solid" onClick={() => onAward(b)}>{tx('কাজ দিন', 'Give the job')}</button>}
+                      {(!tender.called || b.status === 'short') && <button type="button" className="btn btn-sm btn-solid" onClick={() => onAward(b)}>{tx('কাজ দিন', 'Award tender')}</button>}
                     </div>
                   </td>
                 )}

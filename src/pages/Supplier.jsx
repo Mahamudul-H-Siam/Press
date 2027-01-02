@@ -52,11 +52,11 @@ function Profile({ me }) {
       <div>
         <h2>{tx('মেশিন ও ফিনিশিং', 'Machines and finishing')}</h2>
         <ul className="mt-3 divide-y divide-rule border-y border-rule">{me.machines.map((m) => <li key={m.en} className="py-3">{L(m)}</li>)}</ul>
-        <p className="mt-4">{years ? tx(`${L(me.place)}। ${n(years)} বছর ধরে চলছে, ${n(me.jobs)}টা কাজ শেষ।`, `${L(me.place)}. Running for ${years} years, ${me.jobs} jobs finished.`) : L(me.place)}</p>
+        <p className="mt-4">{years ? tx(`${L(me.place)}। ${n(years)} বছর ধরে চলছে, ${n(me.jobs)}টা কাজ শেষ।`, `${L(me.place)}. Running for ${years} years, ${me.jobs} orders finished.`) : L(me.place)}</p>
       </div>
       <div className="fill fill-ink self-start p-6 sm:p-8">
         <h2>{!ok ? tx('নিবন্ধনের যাচাই', 'Registration check') : myTier === 3 ? tx('আপনি প্রিমিয়াম ধাপে আছেন', 'You are at Premium level') : tx(`${L(next.name)} হতে চান?`, `Want to become a ${L(next.name)}?`)}</h2>
-        {myTier === 3 && ok ? <p className="mt-2">{tx('এখন ৫০ লাখের উপরের কাজেও দর দিতে পারবেন।', 'You can now bid on jobs over ৳50 lakh.')}</p> : (
+        {myTier === 3 && ok ? <p className="mt-2">{tx('এখন ৫০ লাখের উপরের টেন্ডারেও দর দিতে পারবেন।', 'You can now bid on tenders over ৳50 lakh.')}</p> : (
           <>
             {ok && <p className="mt-2">{L(next.jobs)}{tx('।', '.')}</p>}
             {ok && <p>{tx(`${L(next.who)} এই ধাপ খোলে।`, `It opens ${L(next.who).replace('After', 'after')}.`)}</p>}
@@ -90,7 +90,7 @@ export default function Supplier() {
 
   return (
     <div className="app">
-      <PageHead title={L(me.name)} side={<Link to="/tenders" className="btn btn-solid">{tx('সব কাজ দেখুন', 'See every job')}</Link>}>
+      <PageHead title={L(me.name)} side={<Link to="/tenders" className="btn btn-solid">{tx('সব টেন্ডার দেখুন', 'See all tenders')}</Link>}>
         <span className="flex flex-wrap items-center gap-3">{L(me.place)} <TierTag level={myTier} /></span>
       </PageHead>
       {state !== 'ready' ? <div className="wrap py-10"><Wait state={state} retry={() => { load('work', ''); load('open', ''); }} /></div> : <div className="wrap space-y-10 py-10">
@@ -101,15 +101,15 @@ export default function Supplier() {
           <p key={t.id} className="rounded-card bg-accent-2 p-5">{tx(`“${L(t.title)}” কাজে আপনি বাছাই হয়েছেন। কাগজ নিয়ে অফিসে যেতে হবে ${date(t.final.on)}।`, `You made the final list for “${L(t.title)}”. Bring your papers to the office on ${date(t.final.on)}.`)} <Link className="font-bold underline" to={`/tenders/${t.id}`}>{tx('ঠিকানা দেখুন', 'See the address')}</Link></p>
         ))}
         <Figures items={[
-          [tx('আপনার মেশিনে মেলে', 'Jobs that fit your machines'), n(match.length)],
+          [tx('আপনার মেশিনে মেলে', 'Tenders that fit your machines'), n(match.length)],
           [tx('দর দিয়েছেন', 'Bids sent'), n(mine.length)],
           [tx('বাছাই তালিকায়', 'Shortlisted'), n(mine.filter((b) => b.status === 'short').length)],
-          [tx('কাজ পেয়েছেন', 'Jobs won'), n(mine.filter((b) => b.status === 'won').length)],
+          [tx('টেন্ডার পেয়েছেন', 'Tenders won'), n(mine.filter((b) => b.status === 'won').length)],
         ]} />
-        <Tabs value={tab} onChange={(k) => setParams({ tab: k }, { replace: true })} items={[['match', tx('আপনার জন্য কাজ', 'Jobs for you')], ['bids', tx('আমার দর', 'My bids')], ['profile', tx('প্রেসের প্রোফাইল', 'Press profile')]]} />
+        <Tabs value={tab} onChange={(k) => setParams({ tab: k }, { replace: true })} items={[['match', tx('আপনার জন্য টেন্ডার', 'Tenders for you')], ['bids', tx('আমার দর', 'My bids')], ['profile', tx('প্রেসের প্রোফাইল', 'Press profile')]]} />
         {tab === 'match' && (match.length
           ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{match.map((t, i) => <TenderCard key={t.id} t={t} i={i} />)}</div>
-          : <p className="rounded-card bg-paper-2 p-8">{mine.length ? tx('মেলে এমন সব কাজে দর দেওয়া হয়ে গেছে। নতুন কাজ এলে এখানে দেখা যাবে।', 'You have bid on every job that fits. New ones will appear here.') : tx('আপনার প্রোফাইলে মেলে এমন খোলা কাজ এখন নেই। প্রোফাইলে কী কী ছাপেন তা ঠিক আছে কি না দেখুন।', 'No open job fits your profile right now. Check that your profile lists everything you print.')}</p>)}
+          : <p className="rounded-card bg-paper-2 p-8">{mine.length ? tx('মেলে এমন সব টেন্ডারে দর দেওয়া হয়ে গেছে। নতুন টেন্ডার এলে এখানে দেখা যাবে।', 'You have bid on every tender that fits. New ones will appear here.') : tx('আপনার প্রোফাইলে মেলে এমন খোলা টেন্ডার এখন নেই। প্রোফাইলে কী কী ছাপেন তা ঠিক আছে কি না দেখুন।', 'No open tender fits your profile right now. Check that your profile lists everything you print.')}</p>)}
         {tab === 'bids' && (
           <ul className="border-t border-rule">
             {mine.map((b) => {
