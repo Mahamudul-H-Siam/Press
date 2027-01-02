@@ -10,32 +10,37 @@ import { COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS } from '../data/opt
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 import { inDays, num } from '../lib/format';
+import { webLink } from '../lib/link';
 import { materialsOf } from '../lib/materials';
+import { errorText } from '../store/errors';
 
 // এসব কাজে এক কপিতে কত পাতা সেটা না জানলে কাগজের হিসাব হয় না
 const LEAVES = ['book', 'calendar', 'cheque', 'stationery'];
 
-export default function PostTender() {
+// outside: অ্যাডমিন অন্য কোম্পানির সাইটের টেন্ডার তোলে, তাই কোম্পানির নাম আর মূল লিংকও লাগে, আর বাজেট না জানলেও চলে
+export default function PostTender({ outside = false }) {
   const { addTender, company, companyOf } = useStore();
   const { tx, L, list } = useLang();
   const go = useNavigate();
   const [f, setF] = useState({
     type: 'carton', title: '', qty: '', size: '', paper: 'card300', colors: '4/0', finishes: [], leaves: '',
-    proof: 'print', min: '', max: '', place: 'dhaka', deadline: inDays(10), note: '',
+    proof: 'print', min: '', max: '', place: 'dhaka', deadline: inDays(10), note: '', company: '', source: '',
   });
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const t = { ...f, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: companyOf(company).name, buyerId: company, leaves: LEAVES.includes(f.type) ? num(f.leaves) : 0 };
+  const t = { ...f, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: outside ? f.company || tx('কোম্পানি', 'Company') : companyOf(company).name, buyerId: company, source: webLink(f.source), leaves: LEAVES.includes(f.type) ? num(f.leaves) : 0 };
   const toggle = (x) => setF({ ...f, finishes: f.finishes.includes(x) ? f.finishes.filter((y) => y !== x) : [...f.finishes, x] });
 
   const [busy, setBusy] = useState(false);
   const submit = async (e) => {
     e.preventDefault();
     if (!t.qty) return toast(tx('কত পিস লাগবে লিখুন', 'Enter how many pieces you need'));
-    if (!t.min || t.max < t.min) return toast(tx('বাজেটের দুই ঘর ঠিক করে লিখুন', 'Check the two budget fields'));
+    const blank = outside && !t.min && !t.max;
+    if (outside && !t.source) return toast(tx(...errorText('bad_link')));
+    if (!blank && (!t.min || t.max < t.min)) return toast(tx('বাজেটের দুই ঘর ঠিক করে লিখুন', 'Check the two budget fields'));
     setBusy(true);
     // কোন কোম্পানির কাজ সেটা সার্ভার লগইন থেকেই জানে
-    const { buyer: _b, buyerId: _i, ...job } = t;
-    const id = await addTender(job);
+    const { buyer: _b, buyerId: _i, company: name, source, min, max, ...job } = t;
+    const id = await addTender({ ...job, ...(!blank && { min, max }), ...(outside && { company: name, source }) });
     setBusy(false);
     if (!id) return;
     toast(tx('টেন্ডার খোলা হয়েছে', 'Your tender is open'));
@@ -48,9 +53,18 @@ export default function PostTender() {
 
   return (
     <div className="app">
-      <PageHead title={tx('কী ছাপাতে চান?', 'What do you need printed?')}>{tx('যত পরিষ্কার লিখবেন, দর তত ঠিকঠাক আসবে।', 'The clearer the details, the closer the bids.')}</PageHead>
+      <PageHead title={outside ? tx('কোম্পানির সাইটের টেন্ডার তুলুন', 'Add a tender from a company’s site') : tx('কী ছাপাতে চান?', 'What do you need printed?')}>{outside ? tx('মূল নোটিশ দেখে ঘরগুলো পূরণ করুন। প্রেস এখান থেকেই দর দেবে।', 'Fill this in from the original notice. Presses will bid on it here.') : tx('যত পরিষ্কার লিখবেন, দর তত ঠিকঠাক আসবে।', 'The clearer the details, the closer the bids.')}</PageHead>
       <div className="wrap grid gap-12 py-10 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
         <form onSubmit={submit} className="space-y-12">
+          {outside && (
+            <fieldset>
+              {legend(tx('কোথা থেকে', 'Where it comes from'))}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {input('company', tx('কোম্পানির নাম', 'Company name'), { maxLength: 200 })}
+                {input('source', tx('মূল নোটিশের লিংক', 'Link to the original notice'), { inputMode: 'url', placeholder: 'https://', maxLength: 2000 })}
+              </div>
+            </fieldset>
+          )}
           <fieldset>
             {legend(tx('কাজ', 'The job'))}
             <div className="mb-5 flex flex-wrap gap-2">{JOB_TYPES.map((j) => <button type="button" key={j.id} className="chip" aria-pressed={f.type === j.id} onClick={() => setF({ ...f, type: j.id })}>{L(j)}</button>)}</div>
@@ -73,9 +87,10 @@ export default function PostTender() {
           </fieldset>
           <fieldset>
             {legend(tx('বাজেট ও সময়', 'Budget and time'))}
+            {outside && <p className="mb-4">{tx('নোটিশে বাজেট লেখা না থাকলে দুই ঘরই ফাঁকা রাখুন।', 'Leave both budget fields empty if the notice does not give one.')}</p>}
             <div className="grid grid-cols-2 items-end gap-4">
-              {input('min', tx('সবচেয়ে কম (লাখ টাকা)', 'Lowest (lakh taka)'), { inputMode: 'decimal', placeholder: tx('৪', '4') })}
-              {input('max', tx('সবচেয়ে বেশি (লাখ টাকা)', 'Highest (lakh taka)'), { inputMode: 'decimal', placeholder: tx('৬', '6') })}
+              {input('min', tx('সবচেয়ে কম (লাখ টাকা)', 'Lowest (lakh taka)'), { inputMode: 'decimal', placeholder: tx('৪', '4'), required: !outside })}
+              {input('max', tx('সবচেয়ে বেশি (লাখ টাকা)', 'Highest (lakh taka)'), { inputMode: 'decimal', placeholder: tx('৬', '6'), required: !outside })}
               {select('place', tx('কোথায় পৌঁছাবে', 'Deliver to'), PLACES)}
               {input('deadline', tx('দর নেওয়ার শেষ দিন', 'Last day for bids'), { type: 'date', min: inDays(1) })}
             </div>

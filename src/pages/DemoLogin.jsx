@@ -20,7 +20,7 @@ export default function DemoLogin() {
         <h2 className="text-title">{L(ROLES.buyer.label)}</h2>
         <p className="mt-1">{tx('নিজের কোম্পানি বাছুন। ভেতরে আপনার সব টেন্ডার, ম্যাটেরিয়াল আর রেট আছে।', 'Pick your company. Inside are all your tenders, materials and rates.')}</p>
         <div className="mt-4 flex flex-wrap gap-2">
-          {companies.map((c) => <button key={c.id} type="button" className="chip" onClick={() => { enterCompany(c.id); go(ROLES.buyer.home); }}>{L(c.name)}</button>)}
+          {companies.filter((c) => !c.managed).map((c) => <button key={c.id} type="button" className="chip" onClick={() => { enterCompany(c.id); go(ROLES.buyer.home); }}>{L(c.name)}</button>)}
         </div>
       </section>
       <ul>

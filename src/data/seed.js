@@ -1,7 +1,7 @@
 // ডেমোর নমুনা ডেটা। সব কোম্পানি আর প্রেসের নাম কাল্পনিক।
 import { inDays } from '../lib/format.js';
 import { companyOf, history } from './companies.js';
-import { sampleListings } from './listings.js';
+import { onlineBids, onlineTenders } from './online.js';
 import { pressOf } from './presses.js';
 
 const p = (bn, en) => ({ bn, en });
@@ -74,7 +74,8 @@ const queue = [
   { id: 3, name: p('সেবালয় হাসপাতাল', 'Sebaloy Hospital'), kind: p('কোম্পানি', 'Company'), license: p('নমুনা-১১২', 'SAMPLE-112'), doc: p('কোম্পানি নিবন্ধন', 'Company registration'), place: p('খুলনা', 'Khulna'), status: 'wait' },
 ];
 
-export const seed = () => {
+// online: পরে যোগ হওয়া নমুনা। ডাটাবেজে এগুলো আলাদা করে বসে (server/db/sample.js)।
+export const seed = ({ online = true } = {}) => {
   const past = history();
-  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...past.tenders], bids: [...bids, ...past.bids], questions, queue, listings: sampleListings() };
+  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...(online ? onlineTenders() : []), ...past.tenders], bids: [...bids, ...(online ? onlineBids() : []), ...past.bids], questions, queue, added: [] };
 };

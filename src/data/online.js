@@ -1,0 +1,36 @@
+// নমুনা: অন্য কোম্পানির নিজের সাইটের টেন্ডার, যেগুলোতে Press থেকেই দর দেওয়া যায়, আর এক টেন্ডারে ৩০টার বেশি দর।
+// সব নাম কাল্পনিক, তাই মূল লিংকও example.com-এ যায়।
+import { inDays } from '../lib/format.js';
+import { CROWD } from './presses.js';
+
+const p = (bn, en) => ({ bn, en });
+
+export const OUTSIDE = [
+  { id: 'shaplakanon', name: p('শাপলাকানন গ্রুপ', 'Shaplakanon Group'), does: p('শিল্প গ্রুপ', 'Business group'), place: 'dhaka', managed: true },
+  { id: 'dhrubotara', name: p('ধ্রুবতারা সিমেন্ট', 'Dhrubotara Cement'), does: p('সিমেন্ট কোম্পানি', 'Cement company'), place: 'chattogram', managed: true },
+  { id: 'jhornadhara', name: p('ঝর্ণাধারা ওয়াটার', 'Jhornadhara Water'), does: p('পানির কোম্পানি', 'Water company'), place: 'gazipur', managed: true },
+  { id: 'kuasha', name: p('কুয়াশা সিরামিকস', 'Kuasha Ceramics'), does: p('সিরামিক কোম্পানি', 'Ceramics company'), place: 'mymensingh', managed: true },
+];
+
+const t = (id, buyerId, type, title, qty, unit, size, paper, colors, finishes, proof, days, note, extra = {}) => {
+  const c = OUTSIDE.find((x) => x.id === buyerId);
+  return {
+    id, buyerId, buyer: c.name, place: c.place, type, title, qty, unit, size, paper, colors, finishes, proof, deadline: inDays(days), note, min: null, max: null, noBudget: true,
+    verified: false, status: 'open', source: `https://example.com/#${buyerId}`, ...extra,
+  };
+};
+export const onlineTenders = () => [
+  t('PR-121', 'shaplakanon', 'calendar', p('২০২৮ সালের দেয়াল ক্যালেন্ডার', 'Wall calendars for 2028'), 30000, 'piece', p('১৪ × ২০ ইঞ্চি', '14 × 20 inch'), 'art150', '4/0', ['wireo'], 'print', 12, p('ছয় পাতা আর কভার। প্রতি পাতায় আলাদা ছবি।', 'Six pages and a cover, with a different photo on each page.'), { leaves: 7 }),
+  t('PR-122', 'shaplakanon', 'stationery', p('সব অফিসের প্যাড', 'Pads for every office'), 9000, 'pad', p('A5, ৫০ পাতা', 'A5, 50 sheets'), 'offset80', '2/0', ['pad'], 'digital', 8, p('এক বছরের চুক্তি, প্রতি মাসে ডেলিভারি।', 'One-year contract, delivered monthly.'), { leaves: 50, same: true }),
+  t('PR-123', 'dhrubotara', 'banner', p('ডিলারের দোকানের সাইনবোর্ড', 'Signboards for dealer shops'), 400, 'piece', p('৮ × ৪ ফুট', '8 × 4 ft'), 'flex', '4/0', ['eyelet'], 'digital', 9, p('সারা দেশের ৪০০ দোকানে বসাতে হবে।', 'To be put up at 400 shops across the country.')),
+  t('PR-124', 'jhornadhara', 'label', p('পানির বোতলের লেবেল', 'Water bottle labels'), 2000000, 'piece', p('২০ × ৫ সেমি', '20 × 5 cm'), 'art130', '4/0', ['gloss'], 'print', 16, p('৫০০ মিলি আর ১ লিটার, দুই ডিজাইন।', 'Two designs, for 500 ml and 1 litre.')),
+  t('PR-125', 'kuasha', 'carton', p('কাপ সেটের বক্স', 'Cup set boxes'), 50000, 'piece', p('৩০ × ২০ × ১২ সেমি', '30 × 20 × 12 cm'), 'duplex300', '4/0', ['diecut', 'paste'], 'dummy', 21, p('ভেতরে খোপ লাগবে।', 'Needs dividers inside.')),
+];
+
+// কাগজ, ছাপা, ফিনিশিং, ডেলিভারি: প্রতি পিসের মাঝামাঝি দর, সেখান থেকে একেক প্রেস একটু কম বা বেশি
+const AROUND = [['PR-121', [29, 21, 11, 3.5], ['purbali', 'dhansiri', 'shital', 'harf', 'nobanno']], ['PR-101', [3.1, 1.35, 1.2, 0.3], []]];
+export const onlineBids = () => AROUND.flatMap(([tender, cost, more]) => [...CROWD.map((x) => x.id), ...more].map((press, i) => {
+  const m = 0.94 + ((i * 37) % 29) / 120;
+  const [paper, print, finish, delivery] = cost.map((v) => Math.round(v * m * 100) / 100);
+  return { id: `${tender}-${press}`, tender, press, paper, print, finish, delivery, days: 10 + ((i * 7) % 15), similar: 2 + ((i * 11) % 24), status: 'sent' };
+}));

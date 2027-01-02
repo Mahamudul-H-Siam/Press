@@ -44,13 +44,13 @@ export function TenderRows({ tenders, open = false }) {
                 </span>
                 <span>
                   <span className="block font-bold">{n(t.qty)} {L(UNITS[t.unit])}</span>
-                  <span className="block text-sm text-muted">{isOpen(t) ? left(t.deadline) : tx(`শেষ ${date(t.deadline)}`, `Closed ${date(t.deadline)}`)}</span>
+                  <span className="block text-sm text-muted">{isOpen(t) ? left(t.deadline) : t.called && t.status === 'open' ? tx('বাছাই চলছে', 'Picking a press') : tx(`শেষ ${date(t.deadline)}`, `Closed ${date(t.deadline)}`)}</span>
                 </span>
                 <span className="flex items-center justify-between gap-4 md:min-w-[190px]">
                   {!seesMoney(t) ? <Hidden /> : (
                     <span>
                       <span className="block font-bold">{won ? rate(bidUnit(won)) : budget(t)}</span>
-                      <span className="block text-sm text-muted">{won ? tx('রেট, প্রতি পিস', 'rate per piece') : tx('বাজেট', 'budget')}</span>
+                      {(won || !t.noBudget) && <span className="block text-sm text-muted">{won ? tx('রেট, প্রতি পিস', 'rate per piece') : tx('বাজেট', 'budget')}</span>}
                     </span>
                   )}
                   <ChevronDown className="size-5 flex-none transition-transform group-open:rotate-180" aria-hidden="true" />

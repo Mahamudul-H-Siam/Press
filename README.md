@@ -50,15 +50,17 @@ erDiagram
   companies ||--o{ applications : "waits for check"
   presses ||--o{ applications : "waits for check"
   presses ||--o{ press_machines : owns
-  users ||--o{ listings : adds
 ```
 
 There are also small lists (papers, colours, finishes, districts and so on) filled from `src/data`, and an `audit_log` of who did what.
 
 To change the tables, add a new file such as `002_add_something.sql`. It runs once at the next start. Never edit a file that has already run; the server refuses to start if you do.
 
-## Tenders on Company Websites
-Many companies post tenders on their own website. The `listings` table keeps the company, the job, the last day and the link to the original, and the "Print jobs" page shows them in one list with the jobs posted here. Pressing one opens the company's page, where the bid goes in. An admin adds and removes them by hand under Admin, "Tenders on company sites". They drop off the list after their last day.
+## From Tender to Winner
+1. A company posts a tender. For a company with no account, an admin adds the tender from the company's own website with a link to the original notice (`tenders.source_url`), and runs it for them.
+2. Presses bid online.
+3. The company, or the admin for an outside tender, picks the best 5 to 7 presses and calls them to the office with a day, an address and the papers to bring. Bidding closes, and only the picked presses see those details.
+4. The job goes to one of them.
 
 ## Who Sees Rates
 | | Budget | Bids |
@@ -68,6 +70,8 @@ Many companies post tenders on their own website. The `listings` table keeps the
 | Press, after its check | open jobs, and jobs it bid on | only its own |
 | Press waiting for its check | no | only how many |
 | Admin | all | all |
+
+A tender from a company's website can have no budget. Everyone then sees "Budget not stated".
 
 These rules are in `server/queries.js` and tested in `test/rates.test.js`.
 

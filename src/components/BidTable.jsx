@@ -14,15 +14,19 @@ const SORT = {
   days: [['কম সময়', 'Fastest'], (a, b) => a.days - b.days],
   similar: [['বেশি অভিজ্ঞতা', 'Most experience'], (a, b) => b.similar - a.similar],
 };
+const FIRST = 10;
 const ROW = { won: 'bg-paper-2', short: 'bg-paper-2' };
 
 export default function BidTable({ tender, bids, onShortlist, onAward }) {
   const { me, pressOf } = useStore();
   const { tx, L, lakh, rate, days, n } = useLang();
   const [sort, setSort] = useState('price');
+  const [all, setAll] = useState(false);
   if (!bids.length) return <p className="rounded-card bg-paper-2 p-8">{tx('এখনো কোনো দর আসেনি। প্রেস দর দিলেই এখানে পাশাপাশি দেখা যাবে।', 'No bids yet. They will line up here as presses send them.')}</p>;
 
-  const rows = [...bids].sort(SORT[sort][1]);
+  const sorted = [...bids].sort(SORT[sort][1]);
+  // দর অনেক হলে আগে দশটা, তবে বাছাই করা কেউ যেন লুকিয়ে না থাকে
+  const rows = all || bids.length <= FIRST + 2 ? sorted : sorted.filter((b, i) => i < FIRST || b.status === 'short' || b.status === 'won');
   const max = Math.max(...bids.map(bidUnit));
   const low = Math.min(...bids.map(bidUnit));
   const fast = Math.min(...bids.map((b) => b.days));
@@ -73,8 +77,8 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
                 {can && (
                   <td className="px-4 py-4">
                     <div className="flex flex-wrap justify-end gap-2">
-                      <button type="button" className="btn btn-sm" onClick={() => onShortlist(b)}>{b.status === 'short' ? tx('তালিকা থেকে সরান', 'Remove from shortlist') : tx('বাছাই করুন', 'Shortlist')}</button>
-                      <button type="button" className="btn btn-sm btn-solid" onClick={() => onAward(b)}>{tx('কাজ দিন', 'Give the job')}</button>
+                      {!tender.called && <button type="button" className="btn btn-sm" onClick={() => onShortlist(b)}>{b.status === 'short' ? tx('তালিকা থেকে সরান', 'Remove from shortlist') : tx('বাছাই করুন', 'Shortlist')}</button>}
+                      {(!tender.called || b.status === 'short') && <button type="button" className="btn btn-sm btn-solid" onClick={() => onAward(b)}>{tx('কাজ দিন', 'Give the job')}</button>}
                     </div>
                   </td>
                 )}
@@ -83,6 +87,7 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
           })}
         </tbody>
       </table>
+      {rows.length < bids.length && <div className="border-t border-rule p-4"><button type="button" className="btn btn-sm" onClick={() => setAll(true)}>{tx(`সব ${n(bids.length)}টা দর দেখুন`, `Show all ${bids.length} bids`)}</button></div>}
     </div>
   );
 }

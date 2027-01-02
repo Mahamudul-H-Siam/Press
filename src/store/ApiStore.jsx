@@ -41,7 +41,7 @@ const toQueue = (a) => ({
   doc: LICENCE,
 });
 
-const START = { role: null, myCompany: null, me: null, companies: [], tenders: [], bids: [], questions: [], listings: [], queue: [], loads: {} };
+const START = { role: null, myCompany: null, me: null, companies: [], tenders: [], bids: [], questions: [], queue: [], loads: {} };
 
 export function StoreProvider({ children }) {
   const { tx } = useLang();
@@ -75,7 +75,6 @@ export function StoreProvider({ children }) {
       company: async (id) => { const list = id ? await allPages(`&company=${encodeURIComponent(id)}`) : []; return (o) => ({ tenders: merge(o.tenders, list) }); },
       tender: async (id) => { const one = await call('GET', `/tenders/${encodeURIComponent(id)}`); return (o) => putTender(o, one); },
       work: async () => { const w = await call('GET', '/me/work'); return (o) => ({ tenders: merge(o.tenders, w.tenders), bids: w.bids, questions: w.questions }); },
-      listings: async () => { const listings = await call('GET', '/listings'); return () => ({ listings }); },
       queue: async () => { const q = (await call('GET', '/admin/applications')).map(toQueue); return () => ({ queue: q }); },
     };
     const run = async (kind, id) => {
@@ -122,12 +121,12 @@ export function StoreProvider({ children }) {
       }),
       addBid: act(({ tender, ...bid }) => save('PUT', `${at(tender)}/bid`, bid)),
       shortlist: act((b) => save('PUT', `${at(b.tender)}/shortlist`, { press: b.press, on: b.status !== 'short' })),
+      pickTop: act((id, count) => save('PUT', `${at(id)}/top`, { count })),
+      callFinal: act((id, final) => save('PUT', `${at(id)}/final`, final)),
       award: act((b) => save('POST', `${at(b.tender)}/award`, { press: b.press })),
       ask: act((tender, text) => save('POST', `${at(tender)}/questions`, { text })),
       answer: act((id, text) => save('PUT', `/questions/${id}/answer`, { text })),
       decide: act(async (id, status) => { const q = await call('POST', `/admin/applications/${id}/decision`, { status }); set((o) => ({ ...o, queue: q.map(toQueue) })); }),
-      addListing: act(async (l) => { const listings = await call('POST', '/listings', l); set((o) => ({ ...o, listings })); }),
-      removeListing: act(async (id) => { const listings = await call('DELETE', `/listings/${id}`); set((o) => ({ ...o, listings })); }),
       requestUpgrade: act(async () => { const who = await call('POST', '/press/application'); set((o) => ({ ...o, me: who.press })); }),
       saveSkills: act(async (skills) => { const who = await call('PATCH', '/press', skills); set((o) => ({ ...o, me: who.press })); }),
     };
@@ -141,9 +140,10 @@ export function StoreProvider({ children }) {
     const companyOf = (id) => s.companies.find((c) => c.id === id) ?? (company && id === company ? s.myCompany : s.companies[0]);
     const pressOf = (id) => s.bids.find((b) => b.press === id)?.by ?? s.me;
     const ownsRates = (t) => s.role === 'admin' || (s.role === 'buyer' && t.buyerId === company);
+    const runs = (t) => (s.role === 'buyer' && t.buyerId === company) || (s.role === 'admin' && !!t.source);
     return {
-      ...s, ...api, load: ask, company, companyOf, pressOf, ownsRates,
-      myTier: s.me?.tier, bidsOn: (t) => t.bidCount, seesMoney: (t) => t.max != null,
+      ...s, ...api, load: ask, company, companyOf, pressOf, ownsRates, runs,
+      myTier: s.me?.tier, bidsOn: (t) => t.bidCount, seesMoney: (t) => t.noBudget || t.max != null,
     };
   }, [s, api, ask]);
 

@@ -41,9 +41,9 @@ test('a company sees its own rates and nobody else’s', async () => {
 test('a press sees open budgets, its own bids, and no other press’s price', async () => {
   const go = await s.as('dhansiri');
   const open = (await go('GET', '/tenders?limit=200')).body.tenders;
-  assert.ok(open.every((t) => t.max > 0));
+  assert.ok(open.every((t) => t.max > 0 || t.noBudget));
   const { bids, tender } = (await go('GET', '/tenders/PR-101')).body;
-  assert.equal(tender.bidCount, 4);
+  assert.equal(tender.bidCount, 30);
   assert.deepEqual(bids.map((b) => b.press), ['dhansiri']);
   const work = (await go('GET', '/me/work')).body;
   assert.ok(work.bids.every((b) => b.press === 'dhansiri'));
@@ -60,7 +60,7 @@ test('a press still waiting for its check sees no budget', async () => {
 test('the admin sees everything', async () => {
   const go = await s.as('admin');
   const { bids, tender } = (await go('GET', '/tenders/PR-101')).body;
-  assert.ok(tender.max > 0 && bids.length === 4 && MONEY.every((k) => bids[0][k] > 0));
+  assert.ok(tender.max > 0 && bids.length === 30 && MONEY.every((k) => bids[0][k] > 0));
 });
 
 test('pages join up without gaps or repeats', async () => {

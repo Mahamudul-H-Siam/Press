@@ -6,7 +6,7 @@ import { me } from '../queries.js';
 import { clean, ids, obj, text } from '../schema.js';
 
 const LIMIT = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
-const slugFor = (name, kind) => {
+export const slugFor = (name, kind) => {
   const s = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   return `${s || kind}-${randomBytes(3).toString('hex')}`;
 };

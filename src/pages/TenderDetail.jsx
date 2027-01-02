@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { ArrowUpRight, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
-import BidTable from '../components/BidTable';
+import Decide from '../components/Decide';
+import FinalCall from '../components/FinalCall';
 import FitCheck from '../components/FitCheck';
 import MaterialList from '../components/MaterialList';
 import SizeSheet from '../components/SizeSheet';
@@ -12,6 +13,7 @@ import { UNITS, colorOf, finishOf, paperOf, placeOf, proofOf, typeOf } from '../
 import { useLang } from '../i18n/Lang';
 import { bidUnit, isOpen, useLoad, useStore } from '../store/Store';
 import { num } from '../lib/format';
+import { siteOf } from '../lib/link';
 
 const COSTS = [['paper', 'কাগজ', 'Paper'], ['print', 'প্লেট ও ছাপা', 'Plates, print'], ['finish', 'ফিনিশিং', 'Finishing'], ['delivery', 'ডেলিভারি', 'Delivery']];
 const EMPTY = { paper: '', print: '', finish: '', delivery: '', days: '', note: '' };
@@ -50,7 +52,7 @@ function BidForm({ t, mine }) {
         <div aria-live="polite">
           <p>{rate(unit)} × {n(t.qty)} {L(UNITS[t.unit])}</p>
           <p className="display text-3xl">{lakh(total)}</p>
-          {unit > 0 && <p><span className={`tag ${total > t.max ? 'bg-accent text-accent-ink' : 'bg-accent-2 text-ink'}`}>{where}</span></p>}
+          {unit > 0 && !t.noBudget && <p><span className={`tag ${total > t.max ? 'bg-accent text-accent-ink' : 'bg-accent-2 text-ink'}`}>{where}</span></p>}
         </div>
         <button type="submit" className="btn btn-main">{tx('দর পাঠান', 'Send bid')}</button>
       </div>
@@ -70,7 +72,9 @@ function PressSide({ t, tier, bids }) {
           <BidStatus status={mine.status} />
         </div>
       )}
-      <FitCheck t={t} />
+      {mine && t.final && t.status === 'open' && <FinalCall t={t} mine />}
+      {t.called && t.status === 'open' && !t.final && <p className="rounded-card bg-paper-2 p-6 text-lg">{mine ? tx('কোম্পানি কয়েকটা প্রেস বেছে নিয়েছে, আপনারটা এবার তাতে নেই।', 'The company has picked its presses, and yours is not among them this time.') : tx('এই কাজে দর নেওয়া শেষ। কোম্পানি কয়েকটা প্রেস বেছে নিয়েছে।', 'Bidding is over. The company has picked a few presses.')}</p>}
+      {isOpen(t) && <FitCheck t={t} />}
       {!isOpen(t) ? null : me.status !== 'approved' ? (
         <p className="rounded-card bg-paper-2 p-6 text-lg">{tx('যাচাই শেষ হলে এখানেই দর দিতে পারবেন।', 'You can bid here once your press is checked.')} <Link to="/supplier" className="link">{tx('যাচাইয়ের অবস্থা দেখুন', 'See where that stands')}</Link></p>
       ) : tier > myTier ? (
@@ -87,12 +91,12 @@ function PressSide({ t, tier, bids }) {
 }
 
 function Questions({ t }) {
-  const { questions, ask, answer, role, company } = useStore();
+  const { questions, ask, answer, role, runs } = useStore();
   const { tx, L } = useLang();
   const [text, setText] = useState('');
   const [replies, setReplies] = useState({});
   const list = questions.filter((q) => q.tender === t.id);
-  const owner = role === 'buyer' && t.buyerId === company;
+  const owner = runs(t);
   return (
     <section>
       <h2>{tx('প্রশ্ন ও উত্তর', 'Questions and answers')}</h2>
@@ -112,7 +116,7 @@ function Questions({ t }) {
         ))}
         {!list.length && <li className="py-5">{tx('এখনো কেউ প্রশ্ন করেনি।', 'No questions yet.')}</li>}
       </ul>
-      {role === 'press' && (
+      {role === 'press' && isOpen(t) && (
         <form className="mt-5 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (text.trim() && (await ask(t.id, text.trim()))) setText(''); }}>
           <input id="ask" className="field min-w-[220px] flex-1" aria-label={tx('প্রশ্ন লিখুন', 'Write a question')} placeholder={tx('কাগজ, রঙ বা ডেলিভারি নিয়ে প্রশ্ন', 'Ask about paper, colour or delivery')} value={text} onChange={(e) => setText(e.target.value)} />
           <button type="submit" className="btn">{tx('প্রশ্ন করুন', 'Ask')}</button>
@@ -124,7 +128,7 @@ function Questions({ t }) {
 
 export default function TenderDetail() {
   const { id } = useParams();
-  const { tenders, bids: all, bidsOn, role, company, setRole, shortlist, award, seesMoney, load } = useStore();
+  const { tenders, bids: all, bidsOn, role, setRole, runs, seesMoney, load } = useStore();
   const state = useLoad('tender', id);
   const go = useNavigate();
   const { tx, L, n, qty, budget, date, left, list, bidCount } = useLang();
@@ -134,7 +138,7 @@ export default function TenderDetail() {
 
   const bids = all.filter((b) => b.tender === t.id);
   const tier = t.tier ?? tierFor(t.max);
-  const owner = role === 'buyer' && t.buyerId === company;
+  const owner = runs(t);
   const specs = [
     [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], [tx('মাপ', 'Size'), L(t.size)], [tx('কাগজ', 'Paper'), L(paperOf(t.paper))], [tx('রঙ', 'Colours'), L(colorOf(t.colors))],
     [tx('ফিনিশিং', 'Finishing'), list(t.finishes.map(finishOf)) || tx('লাগবে না', 'None')], [tx('আগে দেখাতে হবে', 'Show first'), L(proofOf(t.proof))], [tx('ডেলিভারি', 'Deliver to'), L(placeOf(t.place))],
@@ -148,12 +152,12 @@ export default function TenderDetail() {
           <div className="grid gap-10 p-6 sm:p-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:items-center">
             <div>
               <h1>{L(t.title)}</h1>
-              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-lg">{L(t.buyer)} {t.verified && <Verified />}</p>
+              <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-lg">{L(t.buyer)} {t.verified && <Verified />}{t.source && <a href={t.source} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold underline">{tx(`মূল নোটিশ, ${siteOf(t.source)}`, `Original notice, ${siteOf(t.source)}`)}<ArrowUpRight className="size-5" aria-hidden="true" /><span className="sr-only">{tx('নতুন ট্যাবে খোলে', 'opens in a new tab')}</span></a>}</p>
               <p className="figure mt-6" style={{ '--fit': '11cqw' }}>{qty(t.qty)}</p>
               <p className="text-lg">{L(UNITS[t.unit])}</p>
               <dl className="dash mt-6 flex flex-wrap gap-x-12 gap-y-4 pt-5">
                 <div><dt className="quiet text-sm">{tx('বাজেট', 'Budget')}</dt><dd className="text-xl font-bold">{seesMoney(t) ? budget(t) : <Hidden />}</dd></div>
-                <div><dt className="quiet text-sm">{tx('শেষ দিন', 'Closes')} {date(t.deadline)}</dt><dd className="text-xl font-bold">{t.status === 'awarded' ? tx('কাজ দেওয়া হয়েছে', 'Awarded') : left(t.deadline)}</dd></div>
+                <div><dt className="quiet text-sm">{tx('শেষ দিন', 'Closes')} {date(t.deadline)}</dt><dd className="text-xl font-bold">{t.status === 'awarded' ? tx('কাজ দেওয়া হয়েছে', 'Awarded') : t.called ? tx('বাছাই চলছে', 'Picking a press') : left(t.deadline)}</dd></div>
                 <div><dt className="quiet text-sm">{tx('দর এসেছে', 'Bids so far')}</dt><dd className="text-xl font-bold">{bidCount(bidsOn(t))}</dd></div>
               </dl>
             </div>
@@ -162,6 +166,13 @@ export default function TenderDetail() {
         </div>
       </div>
 
+      {owner && (
+        <section className="wrap pt-12">
+          <h2 className="mb-5">{tx('আসা দর', 'Bids received')}</h2>
+          <Decide t={t} bids={bids} />
+        </section>
+      )}
+
       <div className="wrap grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
         <div className="order-2 space-y-12 lg:order-1">
           <section>
@@ -169,12 +180,6 @@ export default function TenderDetail() {
             <MaterialList t={t} className="mt-5" />
           </section>
           {role === 'press' && <PressSide t={t} tier={tier} bids={bids} />}
-          {owner && (
-            <section>
-              <h2 className="mb-5">{tx('আসা দর', 'Bids received')}</h2>
-              <BidTable tender={t} bids={bids} onShortlist={shortlist} onAward={award} />
-            </section>
-          )}
           {!role && isOpen(t) && (
             <div className="fill fill-ink p-6 sm:p-8">
               <h2>{tx('এই কাজ ধরতে চান?', 'Want this job?')}</h2>

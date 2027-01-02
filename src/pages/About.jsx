@@ -6,6 +6,8 @@ import { useLang } from '../i18n/Lang';
 const ROWS = [
   [['কাজের খবর', 'Finding the job'], ['চেনাজানা লোকের মাধ্যমে', 'Through people you know'], ['সব কাজ খোলা তালিকায়', 'Every job on an open list']],
   [['দর কে দেয়', 'Who bids'], ['দালাল, প্রেসের নাম লুকিয়ে', 'The middleman, hiding the press'], ['প্রেস নিজে', 'The press itself']],
+  [['দর দিতে যাওয়া', 'Going to bid'], ['সব প্রেসকে অফিসে হাজির হতে হয়', 'Every press has to be at the office'], ['নিজের প্রেসে বসে অনলাইনে', 'Online, from your own press']],
+  [['টেন্ডার ফি', 'Tender fee'], ['প্রতিবার ফি দিয়ে দর দিতে হয়', 'A fee each time you bid'], ['লাগে না', 'None']],
   [['খরচের হিসাব', 'The price'], ['এক থোক টাকা', 'One lump sum'], ['কাগজ, ছাপা, ফিনিশিং আলাদা', 'Paper, printing and finishing apart']],
   [['কাগজের মান', 'Paper quality'], ['ডেলিভারির পর জানা যায়', 'You find out after delivery'], ['শুরুতেই GSM আর স্যাম্পল মেলানো', 'GSM and sample matched first']],
 ];

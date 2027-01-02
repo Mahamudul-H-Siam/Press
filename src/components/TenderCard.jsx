@@ -5,6 +5,7 @@ import { UNITS, colorOf, paperOf, placeOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 import { daysLeft } from '../lib/format';
+import { siteOf } from '../lib/link';
 import { Hidden, TILT } from './Bits';
 
 export default function TenderCard({ t, i = 0, lead = false, preview = false, className = '' }) {
@@ -21,9 +22,9 @@ export default function TenderCard({ t, i = 0, lead = false, preview = false, cl
       className={`fill fill-${fill} tilt cq relative flex min-h-[320px] flex-col p-5 ${lead ? 'sm:p-8' : ''} ${preview ? '' : 'lift'} ${className}`}>
       <h3 className={lead ? 'text-2xl' : 'text-xl'}>{L(t.title) || tx('কাজের নাম', 'Job name')}</h3>
       <span className={`tag absolute -top-5 right-4 rotate-2 border-4 border-white ${urgent && fill !== 'lime' ? 'bg-accent-2 text-ink' : 'bg-ink text-paper'}`}>
-        {t.status === 'awarded' ? tx('দেওয়া হয়েছে', 'Awarded') : t.deadline ? left(t.deadline) : tx('শেষ দিন', 'Deadline')}
+        {t.status === 'awarded' ? tx('দেওয়া হয়েছে', 'Awarded') : t.called ? tx('বাছাই চলছে', 'Picking') : t.deadline ? left(t.deadline) : tx('শেষ দিন', 'Deadline')}
       </span>
-      <p className="quiet mt-1 text-sm">{L(t.buyer)}, {L(placeOf(t.place))}</p>
+      <p className="quiet mt-1 text-sm">{L(t.buyer)}, {L(placeOf(t.place))}{t.source && <span className="block">{tx(`${siteOf(t.source)} থেকে`, `From ${siteOf(t.source)}`)}</span>}</p>
       <div className="my-auto py-5">
         <p className="figure" style={{ '--fit': lead ? '21cqw' : '17cqw' }}>{t.qty ? qty(t.qty) : tx('কত', 'How many')}</p>
         <p>{L(UNITS[t.unit])}</p>
@@ -31,7 +32,7 @@ export default function TenderCard({ t, i = 0, lead = false, preview = false, cl
       <p className="text-sm">{L(paperOf(t.paper))}</p>
       <p className="text-sm">{L(colorOf(t.colors))}</p>
       <div className="dash mt-4 flex flex-wrap items-baseline justify-between gap-x-3 pt-3">
-        <p className={`font-bold ${lead ? 'text-xl' : 'text-lg'}`}>{!preview && !seesMoney(t) ? <Hidden /> : t.max ? budget(t) : tx('বাজেট', 'Budget')}</p>
+        <p className={`font-bold ${lead ? 'text-xl' : 'text-lg'}`}>{!preview && !seesMoney(t) ? <Hidden /> : t.max || t.noBudget ? budget(t) : tx('বাজেট', 'Budget')}</p>
         <p className="quiet inline-flex items-center gap-1.5 text-sm">{locked && <Lock className="size-4" aria-label={tx('আপনার ধাপে খোলা নেই', 'Not open at your level')} />}{bidCount(count)}</p>
       </div>
     </Box>

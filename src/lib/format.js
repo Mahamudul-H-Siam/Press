@@ -52,6 +52,7 @@ export const makeFormat = (lang) => {
     },
     qty: (v) => (v >= 1e5 ? big(v).join(' ') : en ? n(v) : v >= 1000 ? `${n(v / 1000)} হাজার` : n(v)),
     budget: (t) => {
+      if (t.max == null) return en ? 'Budget not stated' : 'বাজেট লেখা নেই';
       const [a, ua] = big(t.min);
       const [b, ub] = big(t.max);
       const to = en ? 'to' : 'থেকে';

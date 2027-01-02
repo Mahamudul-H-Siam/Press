@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { seed } from '../data/seed';
-import { COMPANIES, companyOf } from '../data/companies';
+import { COMPANIES } from '../data/companies';
 import { MY_PRESS, pressOf } from '../data/presses';
-import { Ctx, isOpen } from './context';
+import { OUTSIDE } from '../data/online';
+import { Ctx, bidUnit, isOpen } from './context';
 
 // সার্ভার ছাড়া ডেমো (GitHub Pages): সব অবস্থা এই ব্রাউজারেই থাকে। আসল সাইট চলে ApiStore দিয়ে।
-const KEY = 'press-demo-v4';
+const KEY = 'press-demo-v5';
 const MAX_AGE = 3 * 86400000; // পুরোনো ডেমো ডেটার টেন্ডারের সময় শেষ হয়ে যায়, তাই নতুন করে শুরু হয়
 
 const load = () => {
@@ -40,11 +41,18 @@ export function StoreProvider({ children }) {
       setRole: (role) => patch(() => ({ role })),
       enterCompany: (company) => patch(() => ({ role: 'buyer', company })),
       reset: () => set((old) => ({ ...seed(), role: old.role, company: old.company, started: Date.now() })),
-      addTender: (t) => {
+      addTender: ({ company, source, ...t }) => {
         const id = `PR-${Date.now().toString().slice(-5)}`;
-        patch((o) => ({
-          tenders: [{ ...t, id, buyer: companyOf(o.company).name, buyerId: o.company, verified: true, status: 'open' }, ...o.tenders],
-        }));
+        patch((o) => {
+          const all = [...COMPANIES, ...OUTSIDE, ...o.added];
+          // অ্যাডমিন অন্য কোম্পানির টেন্ডার তুললে কোম্পানিটাও তালিকায় আসে
+          const c = !company ? all.find((x) => x.id === o.company)
+            : all.find((x) => x.managed && x.name.en.toLowerCase() === company.trim().toLowerCase()) ?? { id: `out-${id}`, name: { bn: company.trim(), en: company.trim() }, does: '', place: t.place, managed: true };
+          return {
+            added: all.includes(c) ? o.added : [...o.added, c],
+            tenders: [{ ...t, id, source, noBudget: t.max == null, buyer: c.name, buyerId: c.id, verified: !company, status: 'open' }, ...o.tenders],
+          };
+        });
         return id;
       },
       addBid: (bid) => {
@@ -56,6 +64,15 @@ export function StoreProvider({ children }) {
       },
       shortlist: ({ id }) =>
         patch((o) => ({ bids: o.bids.map((b) => (b.id === id ? { ...b, status: b.status === 'short' ? 'sent' : 'short' } : b)) })),
+      pickTop: (tender, count) =>
+        patch((o) => {
+          const top = new Set(o.bids.filter((b) => b.tender === tender).sort((a, b) => bidUnit(a) - bidUnit(b) || a.days - b.days).slice(0, count).map((b) => b.id));
+          return { bids: o.bids.map((b) => (b.tender === tender ? { ...b, status: top.has(b.id) ? 'short' : 'sent' } : b)) };
+        }),
+      callFinal: (id, final) => {
+        patch((o) => ({ tenders: o.tenders.map((t) => (t.id === id ? { ...t, called: true, final } : t)) }));
+        return true;
+      },
       award: ({ tender, id }) =>
         patch((o) => ({
           tenders: o.tenders.map((t) => (t.id === tender ? { ...t, status: 'awarded' } : t)),
@@ -73,15 +90,6 @@ export function StoreProvider({ children }) {
         }));
         return true;
       },
-      addListing: ({ company, title, detail, ...l }) => {
-        const both = (x) => ({ bn: x.trim(), en: x.trim() });
-        patch((o) => ({ listings: [...o.listings, { ...l, id: Date.now(), company: both(company), title: both(title), detail: both(detail) }].sort((a, b) => a.deadline.localeCompare(b.deadline)) }));
-        return true;
-      },
-      removeListing: (id) => {
-        patch((o) => ({ listings: o.listings.filter((l) => l.id !== id) }));
-        return true;
-      },
       requestUpgrade: () => {
         patch((o) => ({
           queue: [
@@ -96,10 +104,14 @@ export function StoreProvider({ children }) {
 
   // রেট শুধু কাজটা যে কোম্পানির সে আর যাচাই দল দেখে। প্রেস দেখে খোলা কাজের বাজেট, আর যেখানে নিজে দর দিয়েছে।
   const ownsRates = (t) => s.role === 'admin' || (s.role === 'buyer' && t.buyerId === s.company);
-  const seesMoney = (t) => ownsRates(t) || (s.role === 'press' && (isOpen(t) || s.bids.some((b) => b.tender === t.id && b.press === MY_PRESS)));
+  const runs = (t) => (s.role === 'buyer' && t.buyerId === s.company) || (s.role === 'admin' && !!t.source);
+  const seesMoney = (t) => t.noBudget || ownsRates(t) || (s.role === 'press' && (isOpen(t) || s.bids.some((b) => b.tender === t.id && b.press === MY_PRESS)));
 
   const me = { ...self, tier: s.myTier, status: 'approved', request: s.queue.find((q) => q.id === 'upgrade')?.status };
   const bidsOn = (t) => s.bids.filter((b) => b.tender === t.id).length;
 
-  return <Ctx.Provider value={{ ...s, ...api, loads, me, companies: COMPANIES, companyOf, pressOf, bidsOn, seesMoney, ownsRates }}>{children}</Ctx.Provider>;
+  const companies = [...COMPANIES, ...OUTSIDE, ...s.added];
+  const companyOf = (id) => companies.find((c) => c.id === id) ?? companies[0];
+
+  return <Ctx.Provider value={{ ...s, ...api, loads, me, companies, companyOf, runs, pressOf, bidsOn, seesMoney, ownsRates }}>{children}</Ctx.Provider>;
 }

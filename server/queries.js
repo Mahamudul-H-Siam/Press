@@ -1,7 +1,8 @@
 // সাইট যা যা পড়ে, সব এখান দিয়ে যায়। কে কোন রেট দেখবে সেই নিয়মও শুধু এখানেই,
 // তাই যার দেখার কথা না তার কাছে সংখ্যাটা পাঠানোই হয় না।
 const two = (bn, en) => `json_build_object('bn', ${bn}, 'en', ${en})`;
-const OPEN = `(t.status = 'open' and t.deadline >= bd_today())`;
+// বাছাই করা প্রেসকে ডাকার পর আর দর নেওয়া হয় না
+export const OPEN = `(t.status = 'open' and t.deadline >= bd_today() and t.final_called_at is null)`;
 
 // $1 ভূমিকা, $2 কোম্পানি, $3 যাচাই হওয়া প্রেস। এই তিনটা সব কোয়েরির প্রথমে থাকে।
 const who = (v) => [v.role, v.companyId, v.pressOk ? v.pressId : null];
@@ -9,6 +10,8 @@ const who = (v) => [v.role, v.companyId, v.pressOk ? v.pressId : null];
 const SEES_BUDGET = `($1::text = 'admin' or t.company_id = $2::uuid or ($3::uuid is not null and (${OPEN} or exists (select 1 from bids m where m.tender_id = t.id and m.press_id = $3::uuid))))`;
 // একটা দর দেখে: অ্যাডমিন, কাজটা যার, আর যে প্রেস দরটা দিয়েছে
 const SEES_BID = `($1::text = 'admin' or t.company_id = $2::uuid or b.press_id = $3::uuid)`;
+// অফিসে কবে কোথায় যেতে হবে দেখে: অ্যাডমিন, কাজটা যার, আর শুধু বাছাই হওয়া প্রেস
+const SEES_FINAL = `($1::text = 'admin' or t.company_id = $2::uuid or exists (select 1 from bids m where m.tender_id = t.id and m.press_id = $3::uuid and m.status in ('short', 'won')))`;
 
 const TENDER = `
   select t.id::text as row, t.code as id, t.job_type_id as type, ${two('t.title_bn', 't.title_en')} as title,
@@ -20,6 +23,8 @@ const TENDER = `
          to_char(t.deadline, 'YYYY-MM-DD') as deadline, t.status::text as status, t.tier,
          case when ${SEES_BUDGET} then t.budget_min::float8 end as min,
          case when ${SEES_BUDGET} then t.budget_max::float8 end as max,
+         t.budget_max is null as "noBudget", t.source_url as source, t.final_called_at is not null as called,
+         case when t.final_called_at is not null and ${SEES_FINAL} then json_build_object('on', to_char(t.final_on, 'YYYY-MM-DD'), 'place', t.final_place, 'papers', t.final_papers) end as final,
          (select count(*)::int from bids x where x.tender_id = t.id) as "bidCount",
          (select coalesce(json_agg(f.finish_id order by f.position), '[]') from tender_finishes f where f.tender_id = t.id) as finishes,
          (select coalesce(json_agg(json_build_object('key', m.key, 'name', ${two('m.name_bn', 'm.name_en')}, 'spec', ${two('m.spec_bn', 'm.spec_en')},
@@ -64,24 +69,18 @@ export async function oneTender(db, v, code) {
   return { tender: strip(t), bids, questions };
 }
 
-// কোম্পানির নিজের সাইটের টেন্ডার, যেগুলোর সময় আছে
-export const listListings = (db) => db.query(
-  `select l.id::int as id, ${two('l.company_bn', 'l.company_en')} as company, ${two('l.title_bn', 'l.title_en')} as title, ${two('l.detail_bn', 'l.detail_en')} as detail,
-          l.job_type_id as type, coalesce(l.district_id, '') as place, to_char(l.deadline, 'YYYY-MM-DD') as deadline, l.source_url as url
-     from listings l where l.removed_at is null and l.deadline >= bd_today() order by l.deadline, l.id`);
-
-// নিজের ড্যাশবোর্ডের সব: কোম্পানির সব টেন্ডার, অথবা প্রেস যেগুলোতে দর দিয়েছে
+// নিজের ড্যাশবোর্ডের সব: কোম্পানির সব টেন্ডার, প্রেস যেগুলোতে দর দিয়েছে, বা Press-এর দল যেগুলো চালায়
 export async function myWork(db, v) {
-  const mine = v.role === 'buyer' ? 't.company_id = $2::uuid' : 'exists (select 1 from bids m where m.tender_id = t.id and m.press_id = $3::uuid)';
+  const mine = v.role === 'admin' ? 't.source_url is not null' : v.role === 'buyer' ? 't.company_id = $2::uuid' : 'exists (select 1 from bids m where m.tender_id = t.id and m.press_id = $3::uuid)';
   const tenders = await db.query(`${TENDER} where ${mine} order by t.deadline desc, t.id desc`, who(v));
-  const bids = await db.query(`${BID} order by b.id`, who(v));
-  const questions = v.role === 'buyer' ? await db.query(`${QUESTION} where t.company_id = $1 order by q.id`, [v.companyId]) : [];
+  const bids = await db.query(`${BID} and ${mine} order by b.id`, who(v));
+  const questions = v.role === 'press' ? [] : await db.query(`${QUESTION} where ($1::text = 'admin' and t.source_url is not null) or t.company_id = $2::uuid order by q.id`, [v.role, v.companyId]);
   return { tenders: tenders.map(strip), bids, questions };
 }
 
 // সবার দেখার তালিকা: অন্তত একটা টেন্ডার আছে আর যাচাইয়ে বাদ পড়েনি
 export const listCompanies = (db) => db.query(
-  `select c.slug as id, ${two('c.name_bn', 'c.name_en')} as name, ${two('c.about_bn', 'c.about_en')} as does, c.district_id as place, count(t.id)::int as count
+  `select c.slug as id, ${two('c.name_bn', 'c.name_en')} as name, ${two('c.about_bn', 'c.about_en')} as does, c.district_id as place, c.managed, count(t.id)::int as count
      from companies c join tenders t on t.company_id = c.id where c.status <> 'rejected'
     group by c.id order by c.created_at, c.slug`);
 

@@ -78,6 +78,7 @@ export default function App() {
               <Route path="/buyer" element={<As role="buyer"><Buyer /></As>} />
               <Route path="/buyer/post-tender" element={<As role="buyer"><PostTender /></As>} />
               <Route path="/supplier" element={<As role="press"><Supplier /></As>} />
+              <Route path="/admin/add-tender" element={<As role="admin"><PostTender outside /></As>} />
               <Route path="/admin" element={<As role="admin"><Admin /></As>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
