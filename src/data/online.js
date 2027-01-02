@@ -1,5 +1,6 @@
 // নমুনা: অন্য কোম্পানির নিজের সাইটের টেন্ডার, যেগুলোতে Press থেকেই দর দেওয়া যায়, আর এক টেন্ডারে ৩০টার বেশি দর।
 // সব নাম কাল্পনিক, তাই মূল লিংকও example.com-এ যায়।
+import { box, sized } from '../lib/box.js';
 import { calendar } from '../lib/calendar.js';
 import { inDays } from '../lib/format.js';
 import { sampleWall } from './companies.js';
@@ -17,7 +18,7 @@ export const OUTSIDE = [
 const t = (id, buyerId, type, title, qty, unit, size, paper, colors, finishes, proof, days, note, extra = {}) => {
   const c = OUTSIDE.find((x) => x.id === buyerId);
   return {
-    id, buyerId, buyer: c.name, place: c.place, type, title, qty, unit, size, paper, colors, finishes, proof, deadline: inDays(days), note, min: null, max: null, noBudget: true,
+    id, buyerId, buyer: c.name, place: c.place, type, title, qty, unit, ...sized(size), paper, colors, finishes, proof, deadline: inDays(days), note, min: null, max: null, noBudget: true,
     verified: false, status: 'open', source: `https://example.com/#${buyerId}`, ...extra,
   };
 };
@@ -26,7 +27,7 @@ export const onlineTenders = () => [
   t('PR-122', 'shaplakanon', 'stationery', p('সব অফিসের প্যাড', 'Pads for every office'), 9000, 'pad', p('A5, ৫০ পাতা', 'A5, 50 sheets'), 'offset80', '2/0', ['pad'], 'digital', 8, p('এক বছরের চুক্তি, প্রতি মাসে ডেলিভারি।', 'One-year contract, delivered monthly.'), { leaves: 50, same: true }),
   t('PR-123', 'dhrubotara', 'banner', p('ডিলারের দোকানের সাইনবোর্ড', 'Signboards for dealer shops'), 400, 'piece', p('৮ × ৪ ফুট', '8 × 4 ft'), 'flex', '4/0', ['eyelet'], 'digital', 9, p('সারা দেশের ৪০০ দোকানে বসাতে হবে।', 'To be put up at 400 shops across the country.')),
   t('PR-124', 'jhornadhara', 'label', p('পানির বোতলের লেবেল', 'Water bottle labels'), 2000000, 'piece', p('২০ × ৫ সেমি', '20 × 5 cm'), 'art130', '4/0', ['gloss'], 'print', 16, p('৫০০ মিলি আর ১ লিটার, দুই ডিজাইন।', 'Two designs, for 500 ml and 1 litre.')),
-  t('PR-125', 'kuasha', 'carton', p('কাপ সেটের বক্স', 'Cup set boxes'), 50000, 'piece', p('৩০ × ২০ × ১২ সেমি', '30 × 20 × 12 cm'), 'duplex300', '4/0', ['diecut', 'paste'], 'dummy', 21, p('ভেতরে খোপ লাগবে।', 'Needs dividers inside.')),
+  t('PR-125', 'kuasha', 'carton', p('কাপ সেটের বক্স', 'Cup set boxes'), 50000, 'piece', box(30, 20, 12, 'cm'), 'duplex300', '4/0', ['diecut', 'paste'], 'dummy', 21, p('ভেতরে খোপ লাগবে।', 'Needs dividers inside.')),
 ];
 
 // তিন পাতার দেয়াল আর বারো পাতার ডেস্ক ক্যালেন্ডার, যাতে সব রকম দেখা যায়
@@ -49,7 +50,7 @@ export const onlineBids = () => AROUND.flatMap((x) => spread(...x));
 // দর নেওয়া শেষ, এখন কোম্পানির বাছাইয়ের পালা: নিজের অ্যাকাউন্ট আছে এমন কোম্পানির একটা কাজ
 export const closedTender = () => ({
   id: 'PR-126', buyerId: 'meghmala', buyer: p('মেঘমালা ফুডস', 'Meghmala Foods'), place: 'gazipur', type: 'carton', title: p('ঈদের উপহারের বক্স', 'Eid gift boxes'), qty: 60000, unit: 'piece',
-  size: p('২৫ × ১৮ × ৬ সেমি', '25 × 18 × 6 cm'), paper: 'duplex300', colors: '4/0', finishes: ['diecut', 'paste', 'matt'], proof: 'dummy', min: 750000, max: 950000, deadline: inDays(-1),
+  ...sized(box(25, 18, 6, 'cm')), paper: 'duplex300', colors: '4/0', finishes: ['diecut', 'paste', 'matt'], proof: 'dummy', min: 750000, max: 950000, deadline: inDays(-1),
   note: p('তিন ধাপে ডেলিভারি।', 'Deliver in three lots.'), verified: true, status: 'open',
 });
 export const closedBids = () => spread('PR-126', [6.4, 3.3, 3.5, 0.6], ['dhansiri', 'purbali', 'shital', 'harf']);

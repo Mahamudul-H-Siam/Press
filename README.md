@@ -70,6 +70,9 @@ To change the tables, add a new file such as `002_add_something.sql`. It runs on
 ## Company Inbox
 A company's tenders are listed like email: a category menu on one side, and only the subject (such as "Calendar tender"), the name and the date on the other. No rate shows in the list. Opening a tender shows each press, its rate, the total, the days and all details. Categories and their subjects are in `src/data/options.js`.
 
+## Box and Bag Sizes
+"9 x 5 x 4" does not say which number is the height, so boxes and shopping bags have their own fields for length, width, height and the unit (cm, inch or mm). Presses see each number with its name and a drawing of the box. The fields are `tenders.box_length`, `box_width`, `box_height` and `box_unit`, and a tender without all three is refused. `size_bn` and `size_en` hold the same size in one line, always length × width × height, written by the server. Tenders from before this change keep their size as it was typed. The code is in `src/lib/box.js`.
+
 ## Calendar Tenders
 A calendar tender says whether it is a wall calendar, a desk calendar or a diary. For wall and desk calendars the company gives each part on its own, and a tender without these details is refused:
 

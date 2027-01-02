@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowUpRight, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
+import BoxSheet from '../components/BoxSheet';
 import CalendarParts from '../components/CalendarParts';
 import Decide from '../components/Decide';
 import FinalCall from '../components/FinalCall';
@@ -14,6 +15,7 @@ import { TIERS, tierFor } from '../data/tiers';
 import { UNITS, colorOf, finishOf, kindOf, paperOf, placeOf, proofOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { bidUnit, isOpen, useLoad, useStore } from '../store/Store';
+import { SIDES, unitOf } from '../lib/box';
 import { num } from '../lib/format';
 import { siteOf } from '../lib/link';
 
@@ -150,7 +152,7 @@ export default function TenderDetail() {
   const winner = owner && bids.find((b) => b.status === 'won');
   const parted = t.parts?.length > 0;
   const specs = [
-    [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], ...(t.kind ? [[tx('ধরন', 'Kind'), L(kindOf(t.kind))]] : []), [tx('মাপ', 'Size'), L(t.size)],
+    [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], ...(t.kind ? [[tx('ধরন', 'Kind'), L(kindOf(t.kind))]] : []), ...(t.box ? SIDES.map(([k, name]) => [L(name), `${n(t.box[k])} ${L(unitOf(t.box.unit))}`]) : [[tx('মাপ', 'Size'), L(t.size)]]),
     ...(t.leaves ? [[tx('প্রতিটায় মোট পাতা', 'Sheets in each'), n(t.leaves)]] : []),
     ...(parted ? [] : [[tx('কাগজ', 'Paper'), L(paperOf(t.paper))], [tx('রঙ', 'Colours'), L(colorOf(t.colors))]]),
     [tx('ফিনিশিং', 'Finishing'), list(t.finishes.map(finishOf)) || tx('লাগবে না', 'None')], [tx('আগে দেখাতে হবে', 'Show first'), L(proofOf(t.proof))], [tx('ডেলিভারি', 'Deliver to'), L(placeOf(t.place))],
@@ -173,7 +175,7 @@ export default function TenderDetail() {
                 <div><dt className="quiet text-sm">{tx('দর এসেছে', 'Bids')}</dt><dd className="text-xl font-bold">{bidCount(bidsOn(t))}</dd></div>
               </dl>
             </div>
-            <SizeSheet size={t.size} />
+            {t.box ? <BoxSheet box={t.box} /> : <SizeSheet size={t.size} />}
           </div>
         </div>
       </div>

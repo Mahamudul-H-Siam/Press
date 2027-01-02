@@ -33,19 +33,20 @@ async function putDetails(put, tenders) {
     tenders.flatMap((x) => materialRows(x).map((r) => ({ tender: x.id, ...r }))));
 }
 const boardOf = (x) => ({ kind: x.kind ?? null, mm: x.board?.mm ?? null, board_bn: x.board?.size.bn ?? null, board_en: x.board?.size.en ?? null });
+const sidesOf = (x) => ({ box_length: x.box?.length ?? null, box_width: x.box?.width ?? null, box_height: x.box?.height ?? null, box_unit: x.box?.unit ?? null });
 async function putTenders(put, tenders, bids) {
   await put(
     `insert into tenders (code, company_id, job_type_id, title_bn, title_en, repeat_key, quantity, unit_id, size_bn, size_en, paper_id, colour_id, proof_id, leaves, same_pages, cover_gsm, cover_bn, cover_en,
-                          district_id, budget_min, budget_max, deadline, note_bn, note_en, status, awarded_at, source_url, calendar_kind, board_mm, board_bn, board_en)
+                          district_id, budget_min, budget_max, deadline, note_bn, note_en, status, awarded_at, source_url, calendar_kind, board_mm, board_bn, board_en, box_length, box_width, box_height, box_unit)
      select code, c.id, type, title_bn, title_en, item, qty, unit, size_bn, size_en, paper, colors, proof, leaves, same, gsm, cover_bn, cover_en,
-            x.place, min, max, deadline, note_bn, note_en, x.status::tender_status, case when x.status = 'awarded' then deadline::timestamptz end, source, kind, mm, board_bn, board_en
+            x.place, min, max, deadline, note_bn, note_en, x.status::tender_status, case when x.status = 'awarded' then deadline::timestamptz end, source, kind, mm, board_bn, board_en, box_length, box_width, box_height, box_unit
        from jsonb_to_recordset($1::jsonb) as x(n int, code text, buyer text, type text, title_bn text, title_en text, item text, qty int, unit text, size_bn text, size_en text, paper text, colors text, proof text,
-            leaves int, same boolean, gsm smallint, cover_bn text, cover_en text, place text, min numeric, max numeric, deadline date, note_bn text, note_en text, status text, source text, kind text, mm numeric, board_bn text, board_en text)
+            leaves int, same boolean, gsm smallint, cover_bn text, cover_en text, place text, min numeric, max numeric, deadline date, note_bn text, note_en text, status text, source text, kind text, mm numeric, board_bn text, board_en text, box_length numeric, box_width numeric, box_height numeric, box_unit text)
        join companies c on c.slug = x.buyer order by x.n`,
     tenders.map((x, n) => ({
       n, code: x.id, buyer: x.buyerId, type: x.type, title_bn: x.title.bn, title_en: x.title.en, item: x.item ?? null, qty: x.qty, unit: x.unit, size_bn: both(x.size).bn, size_en: both(x.size).en,
       paper: x.paper, colors: x.colors, proof: x.proof, leaves: x.leaves ?? null, same: !!x.same, gsm: x.cover?.gsm ?? null, cover_bn: x.cover?.name.bn ?? null, cover_en: x.cover?.name.en ?? null,
-      place: x.place, min: x.min, max: x.max, deadline: x.deadline, note_bn: both(x.note).bn, note_en: both(x.note).en, status: x.status, source: x.source ?? null, ...boardOf(x),
+      place: x.place, min: x.min, max: x.max, deadline: x.deadline, note_bn: both(x.note).bn, note_en: both(x.note).en, status: x.status, source: x.source ?? null, ...boardOf(x), ...sidesOf(x),
     })));
   await put(`insert into tender_finishes select t.id, x.v, x.n from jsonb_to_recordset($1::jsonb) as x(tender text, v text, n smallint) join tenders t on t.code = x.tender`,
     tenders.flatMap((x) => x.finishes.map((v, n) => ({ tender: x.id, v, n }))));
@@ -132,11 +133,31 @@ export const addStandardSample = (db) => db.tx(async (t) => {
   return true;
 });
 
+// বক্স আর ব্যাগের তিন মাপ: আগে বসানো নমুনায় দৈর্ঘ্য, প্রস্থ আর উচ্চতা আলাদা হয়ে বসে। একবারই চলে।
+export const addBoxSample = (db) => db.tx(async (t) => {
+  await t.query('select pg_advisory_xact_lock(7038)');
+  const [go] = await t.query(`select 1 as x where exists (select 1 from audit_log where action = 'sample.online') and not exists (select 1 from audit_log where action = 'sample.box')`);
+  if (!go) return false;
+  const put = putAll(t);
+  const all = seed().tenders.filter((x) => x.box);
+  const old = await put(
+    `update tenders t set size_bn = x.size_bn, size_en = x.size_en, box_length = x.box_length, box_width = x.box_width, box_height = x.box_height, box_unit = x.box_unit
+       from jsonb_to_recordset($1::jsonb) as x(code text, type text, title_en text, size_bn text, size_en text, box_length numeric, box_width numeric, box_height numeric, box_unit text), companies c
+      where t.code = x.code and t.job_type_id = x.type and t.title_en = x.title_en and c.id = t.company_id and c.trade_licence like 'SAMPLE%' and t.box_unit is null returning t.code`,
+    all.map((x) => ({ code: x.id, type: x.type, title_en: x.title.en, size_bn: x.size.bn, size_en: x.size.en, ...sidesOf(x) })));
+  const codes = old.map((x) => x.code);
+  await t.query('delete from tender_materials m using tenders t where t.id = m.tender_id and t.code in (select jsonb_array_elements_text($1::jsonb))', [JSON.stringify(codes)]);
+  await putDetails(put, all.filter((x) => codes.includes(x.id)));
+  await audit(t, null, 'sample.box', 'tender', 'all');
+  return true;
+});
+
 export async function addLaterSamples(db) {
   const one = await addOnlineSample(db);
   const two = await addFairSample(db);
   const three = await addCalendarSample(db);
-  return (await addStandardSample(db)) || one || two || three;
+  const four = await addBoxSample(db);
+  return (await addStandardSample(db)) || one || two || three || four;
 }
 
 export async function loadSample(db, password) {

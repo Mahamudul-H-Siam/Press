@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import BoxFields from '../components/BoxFields';
 import CalendarFields, { KindPicker } from '../components/CalendarFields';
 import CalendarParts from '../components/CalendarParts';
 import SizeSheet from '../components/SizeSheet';
@@ -12,6 +13,7 @@ import { TIERS, tierFor } from '../data/tiers';
 import { COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
+import { BOX_START, boxFrom, boxSize, isBox } from '../lib/box';
 import { CALENDAR_START, calendarFrom } from '../lib/calendar';
 import { dimsInMm, inDays, num } from '../lib/format';
 import { webLink } from '../lib/link';
@@ -28,14 +30,17 @@ export default function PostTender({ outside = false }) {
   const go = useNavigate();
   const [f, setF] = useState({
     type: 'carton', title: '', qty: '', size: '', paper: 'card300', colors: '4/0', finishes: [], leaves: '',
-    proof: 'print', min: '', max: '', place: 'dhaka', deadline: inDays(10), note: '', company: '', source: '', ...CALENDAR_START,
+    proof: 'print', min: '', max: '', place: 'dhaka', deadline: inDays(10), note: '', company: '', source: '', ...BOX_START, ...CALENDAR_START,
   });
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const isCalendar = f.type === 'calendar';
   // দেয়াল আর ডেস্ক ক্যালেন্ডারে প্রতিটা অংশ আলাদা করে লিখতে হয়, ডায়েরি বইয়ের মতো
   const parted = isCalendar && f.kind !== 'diary';
-  const { kind: _k, pages: _p, top: _t, topPaper: _tp, topColors: _tc, board: _bd, boardSize: _bs, ...base } = f;
-  const t = { ...base, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: outside ? f.company || tx('কোম্পানি', 'Company') : companyOf(company).name, buyerId: company, source: webLink(f.source), leaves: LEAVES.includes(f.type) && !parted ? num(f.leaves) : 0, ...(isCalendar && calendarFrom(f)) };
+  const { kind: _k, pages: _p, top: _t, topPaper: _tp, topColors: _tc, board: _bd, boardSize: _bs, boxLength: _bl, boxWidth: _bw, boxHeight: _bh, boxUnit: _bu, size: typed, ...base } = f;
+  // বক্স আর ব্যাগে মাপ তিন ঘরে, এক লাইনের লেখাটা সেখান থেকেই হয়
+  const sides = isBox(f.type);
+  const box = sides ? boxFrom(f) : null;
+  const t = { ...base, ...(!sides ? { size: typed } : box && { box, size: boxSize(box) }), qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: outside ? f.company || tx('কোম্পানি', 'Company') : companyOf(company).name, buyerId: company, source: webLink(f.source), leaves: LEAVES.includes(f.type) && !parted ? num(f.leaves) : 0, ...(isCalendar && calendarFrom(f)) };
   const toggle = (x) => setF({ ...f, finishes: f.finishes.includes(x) ? f.finishes.filter((y) => y !== x) : [...f.finishes, x] });
 
   const [busy, setBusy] = useState(false);
@@ -44,6 +49,7 @@ export default function PostTender({ outside = false }) {
   const submit = async (e) => {
     e.preventDefault();
     if (!t.qty) return toast(tx('কত পিস লাগবে লিখুন', 'Enter how many pieces you need'));
+    if (sides && !box) return toast(tx(...errorText('box_sides')));
     if (isCalendar && (!t.kind || (parted && !t.parts))) return toast(tx(...errorText('calendar_details')));
     if (t.board && !dimsInMm(t.board.size)) return toast(tx(...errorText('bad_board')));
     const blank = outside && !t.min && !t.max;
@@ -51,8 +57,8 @@ export default function PostTender({ outside = false }) {
     if (!blank && (!t.min || t.max < t.min)) return toast(tx('বাজেটের দুই ঘর ঠিক করে লিখুন', 'Check the two budget fields'));
     setBusy(true);
     // কোন কোম্পানির কাজ সেটা সার্ভার লগইন থেকেই জানে
-    const { buyer: _b, buyerId: _i, company: name, source, min, max, ...job } = t;
-    const id = await addTender({ ...job, ...(!blank && { min, max }), ...(outside && { company: name, source }) });
+    const { buyer: _b, buyerId: _i, company: name, source, min, max, size, ...job } = t;
+    const id = await addTender({ ...job, ...(!box && { size }), ...(!blank && { min, max }), ...(outside && { company: name, source }) });
     if (!id) return setBusy(false);
     // ছবি যায় টেন্ডার খোলার পর, একটা একটা করে। মাঝপথে আটকালে বাকিগুলো টেন্ডারের পাতা থেকে দেওয়া যায়।
     let sent = 0;
@@ -95,8 +101,9 @@ export default function PostTender({ outside = false }) {
           </fieldset>
           <fieldset>
             {legend(tx('কাগজ ও ছাপা', 'Paper and printing'))}
+            {sides && <BoxFields f={f} setF={setF} />}
             <div className="grid gap-4 sm:grid-cols-2">
-              {input('size', tx('মাপ', 'Size'), { placeholder: tx('১০ × ৭ × ৪ সেমি', '10 × 7 × 4 cm') })}
+              {!sides && input('size', tx('মাপ', 'Size'), { placeholder: tx('৮.৫ × ১১ ইঞ্চি', '8.5 × 11 inch') })}
               {LEAVES.includes(f.type) && !parted && input('leaves', tx('এক কপিতে কত পাতা', 'Sheets in one copy'), { inputMode: 'numeric', placeholder: tx('১০০', '100') })}
               {!parted && select('paper', tx('কাগজ', 'Paper'), PAPERS)}
               {!parted && select('colors', tx('রঙ', 'Colours'), COLORS)}
@@ -133,7 +140,7 @@ export default function PostTender({ outside = false }) {
           <div className="lg:sticky lg:top-[100px]">
             <p className="mb-3 font-bold">{tx('প্রেস এভাবে দেখবে', 'How presses will see it')}</p>
             <TenderCard t={t} preview />
-            <SizeSheet size={f.size} className="mt-8 max-w-[300px]" />
+            {!sides && <SizeSheet size={f.size} className="mt-8 max-w-[300px]" />}
             {t.parts && <div className="mt-8"><p className="mb-3 font-bold">{tx('ক্যালেন্ডারে কী কী থাকবে', 'What the calendar is made of')}</p><CalendarParts t={t} /></div>}
             {(!isCalendar || t.kind === 'diary' || t.parts) && materialsOf(t).length > 0 && <div className="mt-8"><p className="mb-3 font-bold">{tx('যা যা লাগবে', 'Materials needed')}</p><MaterialList t={t} /></div>}
           </div>
