@@ -47,7 +47,12 @@ export async function buildApp(db, { logger = true, limit = 300 } = {}) {
   });
   await app.register(compress);
   await app.register(cookie);
-  await app.register(rateLimit, { max: limit, timeWindow: '1 minute' });
+  // Cloudflare-এর পেছনের হোস্টে (যেমন Render) আসল ঠিকানা থাকে cf-connecting-ip হেডারে, প্রক্সির সংখ্যা সেখানে বদলায়
+  const ipHeader = process.env.CLIENT_IP_HEADER?.toLowerCase();
+  await app.register(rateLimit, { max: limit, timeWindow: '1 minute', keyGenerator: (req) => (ipHeader && req.headers[ipHeader]) || req.ip });
+
+  // live: সার্ভার চলছে কি না, হোস্ট বারবার দেখে। health: ডাটাবেজসহ সব ঠিক কি না।
+  app.get('/api/live', { config: { rateLimit: false } }, async () => ({ ok: true }));
 
   app.get('/api/health', { config: { rateLimit: false } }, async () => {
     await db.query('select 1 as up');

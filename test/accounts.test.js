@@ -105,3 +105,13 @@ test('mobile numbers come in many shapes', () => {
   for (const x of ['01712345678', '+8801712345678', '8801712345678', '01712-345 678', '০১৭১২৩৪৫৬৭৮']) assert.equal(toPhone(x), '8801712345678');
   for (const x of ['0171234567', '01212345678', '+91 9812345678', '']) assert.equal(toPhone(x), null);
 });
+
+test('behind Cloudflare each visitor has their own limit', async () => {
+  process.env.CLIENT_IP_HEADER = 'CF-Connecting-IP';
+  const { buildApp } = await import('../server/app.js');
+  const app = await buildApp(s.db, { logger: false, limit: 2 });
+  delete process.env.CLIENT_IP_HEADER;
+  const hit = async (ip) => (await app.inject({ url: '/api/companies', headers: { 'cf-connecting-ip': ip } })).statusCode;
+  assert.deepEqual([await hit('1.1.1.1'), await hit('1.1.1.1'), await hit('1.1.1.1'), await hit('2.2.2.2')], [200, 200, 429, 200]);
+  await app.close();
+});
