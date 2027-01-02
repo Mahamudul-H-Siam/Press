@@ -1,6 +1,6 @@
 // একটা টেন্ডারের মাপ, কাগজ, রঙ আর ফিনিশিং থেকে কী কী ম্যাটেরিয়াল লাগবে তার আনুমানিক হিসাব।
-import { paperOf } from '../data/options';
-import { dimsInMm } from './format';
+import { paperOf } from '../data/options.js';
+import { dimsInMm } from './format.js';
 
 const p = (bn, en) => ({ bn, en });
 const SHEET = [711, 1016]; // ২৮ × ৪০ ইঞ্চি
@@ -23,8 +23,10 @@ const sheetsFor = (size, count) => {
   return Math.ceil(count * WASTE * (n ? 1 / n : Math.ceil((size[0] * size[1]) / (SHEET[0] * SHEET[1]))));
 };
 
+// সার্ভার থেকে আসা টেন্ডারে হিসাবটা সেভ করা থাকে, না থাকলে এখানেই করা হয়।
 // প্রতিটা সারি: key (যোগফলের জন্য), name, spec, amount, unit, kg
 export function materialsOf(t) {
+  if (t.materials) return t.materials;
   const size = dimsInMm(t.size?.en ?? t.size);
   if (!size || !t.qty) return [];
   const open = flat(t, size);

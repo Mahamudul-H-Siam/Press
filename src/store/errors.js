@@ -1,0 +1,26 @@
+// সার্ভারের ভুলের কোড থেকে মানুষের ভাষা
+const TEXT = {
+  offline: ['সার্ভারে পৌঁছানো যাচ্ছে না। ইন্টারনেট দেখে আবার চেষ্টা করুন।', 'We could not reach the server. Check your connection and try again.'],
+  wrong_login: ['মোবাইল, ইমেইল বা পাসওয়ার্ড মেলেনি', 'That login or password is not right'],
+  locked: ['অনেকবার ভুল হয়েছে। ১৫ মিনিট পর আবার চেষ্টা করুন।', 'Too many wrong tries. Try again in 15 minutes.'],
+  slow_down: ['একটু বেশি দ্রুত হয়ে গেছে। এক মিনিট পর আবার চেষ্টা করুন।', 'Too many requests. Try again in a minute.'],
+  login_needed: ['আগে লগইন করুন', 'Log in first'],
+  not_allowed: ['এই অ্যাকাউন্ট দিয়ে এটা করা যায় না', 'This account cannot do that'],
+  taken: ['এই মোবাইল বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট আছে। লগইন করুন।', 'There is already an account with this mobile or email. Log in instead.'],
+  bad_phone: ['মোবাইল নম্বর ঠিক নেই। যেমন ০১৭১২৩৪৫৬৭৮', 'Check the mobile number, for example 01712345678'],
+  bad_email: ['ইমেইল ঠিক নেই', 'Check the email address'],
+  bad_budget: ['বাজেটের দুই ঘর ঠিক করে লিখুন', 'Check the two budget fields'],
+  bad_deadline: ['শেষ দিন কাল থেকে এক বছরের মধ্যে হতে হবে', 'The last day must be between tomorrow and a year from now'],
+  bad_size: ['মাপটা ঠিক করে লিখুন', 'Check the size'],
+  bad_price: ['কাগজ আর ছাপার দর লিখুন', 'Enter your paper and printing price'],
+  not_checked: ['আপনার প্রেসের যাচাই এখনো শেষ হয়নি', 'Your press has not been checked yet'],
+  sent_back: ['আপনার নিবন্ধন ফেরত এসেছে, তাই এটা এখন করা যাবে না', 'Your registration was sent back, so you cannot do this yet'],
+  level_too_low: ['এই কাজ উপরের ধাপের প্রেসের জন্য', 'This job is for a higher press level'],
+  closed: ['এই কাজে আর দর নেওয়া হচ্ছে না', 'This job is closed'],
+  already_waiting: ['একটা আবেদন আগেই যাচাইয়ে আছে', 'You already have a request waiting'],
+  already_decided: ['এটা আগেই দেখা হয়ে গেছে', 'This one was already handled'],
+  top_level: ['আপনি সবার উপরের ধাপেই আছেন', 'You are already at the top level'],
+  not_found: ['পাওয়া যায়নি', 'Not found'],
+  invalid: ['কিছু ঘর ঠিকমতো লেখা হয়নি', 'Some fields are not filled in correctly'],
+};
+export const errorText = (code) => TEXT[code] ?? ['কিছু একটা সমস্যা হয়েছে। আবার চেষ্টা করুন।', 'Something went wrong. Try again.'];

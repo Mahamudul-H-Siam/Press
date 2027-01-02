@@ -1,0 +1,45 @@
+# প্রতিটা pull request আর main-এ আসল PostgreSQL দিয়ে টেস্ট চালায়।
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Tests on PostgreSQL
+        run: npm test
+        env:
+          TEST_DATABASE_URL: postgres://postgres@localhost:5432/postgres
+      - name: Tests on PGlite
+        run: npm test
+      - run: npm run build
+      - name: No sample data in the real site
+        run: "! grep -rlE 'Meghmala|Tinronga|press-sample' dist/assets"
+      - run: npm run build:demo
+      - run: docker build -t press .
+      - name: The built image starts and serves the site
+        run: |
+          docker run -d --name press --network host -e DATABASE_URL=postgres://postgres@localhost:5432/postgres press
+          for i in $(seq 20); do curl -sf localhost:3000/api/health && break; sleep 1; done
+          curl -sf localhost:3000/companies | grep -q '<div id="root">' || { docker logs press; exit 1; }

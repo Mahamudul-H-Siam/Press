@@ -1,7 +1,8 @@
 // নমুনা কোম্পানি আর তাদের নিয়মিত ছাপার কাজ। সব নাম কাল্পনিক, সব দর বানানো।
-import { inDays } from '../lib/format';
-import { materialsOf, paperCost } from '../lib/materials';
-import { pressOf, tierFor, PRESSES } from './presses';
+import { inDays } from '../lib/format.js';
+import { materialsOf, paperCost } from '../lib/materials.js';
+import { pressOf, PRESSES } from './presses.js';
+import { tierFor } from './tiers.js';
 
 const p = (bn, en) => ({ bn, en });
 // একটা পণ্য: ধরন, নাম, পরিমাণ, একক, মাপ, কাগজ, রঙ, ফিনিশিং, আগে কী দেখাবে, [ছাপা, ফিনিশিং, ডেলিভারি] প্রতি পিস টাকা

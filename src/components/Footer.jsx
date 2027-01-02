@@ -9,7 +9,7 @@ const LINKS = [
 ];
 
 export default function Footer() {
-  const { reset } = useStore();
+  const { role, reset } = useStore();
   const { tx } = useLang();
   return (
     <footer className="bg-ink text-paper">
@@ -18,8 +18,9 @@ export default function Footer() {
         <ul className="grid gap-x-8 sm:grid-cols-2">
           {LINKS.map(([to, bn, en]) => <li key={to}><Link to={to} className="inline-block py-2 font-bold hover:text-accent-2">{tx(bn, en)}</Link></li>)}
         </ul>
-        <p className="max-w-[60ch] text-paper-2">{tx('এটা একটা ডেমো। সব কোম্পানি, প্রেস, কাজ আর দর নমুনা হিসেবে বানানো।', 'This is a demo. Every company, press, job and bid is made-up sample data.')}</p>
-        <div><button type="button" onClick={() => { reset(); toast(tx('ডেমো শুরুর অবস্থায় ফিরেছে', 'Demo is back to the start')); }} className="btn btn-sm">{tx('ডেমো শুরু থেকে দেখুন', 'Restart the demo')}</button></div>
+        {__DEMO__ && <><p className="max-w-[60ch] text-paper-2">{tx('এটা একটা ডেমো। সব কোম্পানি, প্রেস, কাজ আর দর নমুনা হিসেবে বানানো।', 'This is a demo. Every company, press, job and bid is made-up sample data.')}</p>
+        <div><button type="button" onClick={() => { reset(); toast(tx('ডেমো শুরুর অবস্থায় ফিরেছে', 'Demo is back to the start')); }} className="btn btn-sm">{tx('ডেমো শুরু থেকে দেখুন', 'Restart the demo')}</button></div></>}
+        {!__DEMO__ && role && <div><Link to="/account" className="btn btn-sm">{tx('পাসওয়ার্ড বদলান', 'Change password')}</Link></div>}
       </div>
     </footer>
   );

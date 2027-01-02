@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import BidTable from '../components/BidTable';
 import FitCheck from '../components/FitCheck';
 import MaterialList from '../components/MaterialList';
 import SizeSheet from '../components/SizeSheet';
-import { BidStatus, Hidden, TierTag, Verified } from '../components/Bits';
-import { MY_PRESS, TIERS, pressOf, tierFor } from '../data/presses';
+import { BidStatus, Hidden, TierTag, Verified, Wait } from '../components/Bits';
+import { TIERS, tierFor } from '../data/tiers';
 import { UNITS, colorOf, finishOf, paperOf, placeOf, proofOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
-import { bidUnit, isOpen, useStore } from '../store/Store';
+import { bidUnit, isOpen, useLoad, useStore } from '../store/Store';
 import { num } from '../lib/format';
 
 const COSTS = [['paper', 'কাগজ', 'Paper'], ['print', 'প্লেট ও ছাপা', 'Plates, print'], ['finish', 'ফিনিশিং', 'Finishing'], ['delivery', 'ডেলিভারি', 'Delivery']];
@@ -27,12 +27,11 @@ function BidForm({ t, mine }) {
   const one = L(UNITS[t.unit].per);
   const where = total > t.max ? tx('বাজেটের উপরে', 'Over the budget') : total < t.min ? tx('বাজেটের নিচে', 'Under the budget') : tx('বাজেটের ভেতরে', 'Within the budget');
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
     if (!v.paper || !v.print) return toast(tx('কাগজ আর ছাপার দর লিখুন', 'Enter your paper and printing price'));
     if (!num(f.days)) return toast(tx('কত দিনে দেবেন লিখুন', 'Enter how many days you need'));
-    addBid({ tender: t.id, ...v, days: num(f.days), similar: 8, note: f.note });
-    setF(EMPTY);
+    if (await addBid({ tender: t.id, ...v, days: Math.round(num(f.days)), note: f.note })) setF(EMPTY);
   };
 
   return (
@@ -60,9 +59,9 @@ function BidForm({ t, mine }) {
 }
 
 function PressSide({ t, tier, bids }) {
-  const { myTier } = useStore();
+  const { me, myTier } = useStore();
   const { tx, L, rate, lakh, n, days } = useLang();
-  const mine = bids.find((b) => b.press === MY_PRESS);
+  const mine = bids.find((b) => b.press === me.id);
   return (
     <div className="space-y-8">
       {mine && (
@@ -72,7 +71,9 @@ function PressSide({ t, tier, bids }) {
         </div>
       )}
       <FitCheck t={t} />
-      {!isOpen(t) ? null : tier > myTier ? (
+      {!isOpen(t) ? null : me.status !== 'approved' ? (
+        <p className="rounded-card bg-paper-2 p-6 text-lg">{tx('যাচাই শেষ হলে এখানেই দর দিতে পারবেন।', 'You can bid here once your press is checked.')} <Link to="/supplier" className="link">{tx('যাচাইয়ের অবস্থা দেখুন', 'See where that stands')}</Link></p>
+      ) : tier > myTier ? (
         <div className="fill fill-ink p-6 sm:p-8">
           <h2 className="flex items-center gap-3"><Lock className="size-6 flex-none" aria-hidden="true" />{tx(`এই কাজ ${L(TIERS[tier - 1].name)} ধাপের জন্য`, `This job is for ${L(TIERS[tier - 1].name)} level`)}</h2>
           <p className="mt-2 max-w-[56ch]">{tx(`আপনার প্রেস এখন ${L(TIERS[myTier - 1].name)} ধাপে। মেশিন আর আগের বড় কাজের কাগজ দিয়ে ধাপ বাড়ানোর আবেদন করতে পারেন।`, `Your press is at ${L(TIERS[myTier - 1].name)} level. Apply to move up with your machine list and records of past large jobs.`)}</p>
@@ -112,7 +113,7 @@ function Questions({ t }) {
         {!list.length && <li className="py-5">{tx('এখনো কেউ প্রশ্ন করেনি।', 'No questions yet.')}</li>}
       </ul>
       {role === 'press' && (
-        <form className="mt-5 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (!text.trim()) return; ask(t.id, pressOf(MY_PRESS).name, text.trim()); setText(''); }}>
+        <form className="mt-5 flex flex-wrap gap-2" onSubmit={async (e) => { e.preventDefault(); if (text.trim() && (await ask(t.id, text.trim()))) setText(''); }}>
           <input id="ask" className="field min-w-[220px] flex-1" aria-label={tx('প্রশ্ন লিখুন', 'Write a question')} placeholder={tx('কাগজ, রঙ বা ডেলিভারি নিয়ে প্রশ্ন', 'Ask about paper, colour or delivery')} value={text} onChange={(e) => setText(e.target.value)} />
           <button type="submit" className="btn">{tx('প্রশ্ন করুন', 'Ask')}</button>
         </form>
@@ -123,13 +124,16 @@ function Questions({ t }) {
 
 export default function TenderDetail() {
   const { id } = useParams();
-  const { tenders, bids: all, role, company, setRole, shortlist, award, seesMoney } = useStore();
+  const { tenders, bids: all, bidsOn, role, company, setRole, shortlist, award, seesMoney, load } = useStore();
+  const state = useLoad('tender', id);
+  const go = useNavigate();
   const { tx, L, n, qty, budget, date, left, list, bidCount } = useLang();
   const t = tenders.find((x) => x.id === id);
+  if (!t && (state === 'loading' || state === 'error')) return <div className="wrap py-24"><Wait state={state} retry={() => load('tender', id)} /></div>;
   if (!t) return <div className="wrap py-24"><h1>{tx('এই কাজটা পাওয়া যায়নি', 'We could not find this job')}</h1><Link to="/tenders" className="btn btn-solid mt-8">{tx('সব কাজ দেখুন', 'See every job')}</Link></div>;
 
   const bids = all.filter((b) => b.tender === t.id);
-  const tier = tierFor(t.max);
+  const tier = t.tier ?? tierFor(t.max);
   const owner = role === 'buyer' && t.buyerId === company;
   const specs = [
     [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], [tx('মাপ', 'Size'), L(t.size)], [tx('কাগজ', 'Paper'), L(paperOf(t.paper))], [tx('রঙ', 'Colours'), L(colorOf(t.colors))],
@@ -150,7 +154,7 @@ export default function TenderDetail() {
               <dl className="dash mt-6 flex flex-wrap gap-x-12 gap-y-4 pt-5">
                 <div><dt className="quiet text-sm">{tx('বাজেট', 'Budget')}</dt><dd className="text-xl font-bold">{seesMoney(t) ? budget(t) : <Hidden />}</dd></div>
                 <div><dt className="quiet text-sm">{tx('শেষ দিন', 'Closes')} {date(t.deadline)}</dt><dd className="text-xl font-bold">{t.status === 'awarded' ? tx('কাজ দেওয়া হয়েছে', 'Awarded') : left(t.deadline)}</dd></div>
-                <div><dt className="quiet text-sm">{tx('দর এসেছে', 'Bids so far')}</dt><dd className="text-xl font-bold">{bidCount(bids.length)}</dd></div>
+                <div><dt className="quiet text-sm">{tx('দর এসেছে', 'Bids so far')}</dt><dd className="text-xl font-bold">{bidCount(bidsOn(t))}</dd></div>
               </dl>
             </div>
             <SizeSheet size={t.size} />
@@ -168,14 +172,14 @@ export default function TenderDetail() {
           {owner && (
             <section>
               <h2 className="mb-5">{tx('আসা দর', 'Bids received')}</h2>
-              <BidTable tender={t} bids={bids} onShortlist={(b) => shortlist(b.id)} onAward={(b) => award(t.id, b.id)} />
+              <BidTable tender={t} bids={bids} onShortlist={shortlist} onAward={award} />
             </section>
           )}
           {!role && isOpen(t) && (
             <div className="fill fill-ink p-6 sm:p-8">
               <h2>{tx('এই কাজ ধরতে চান?', 'Want this job?')}</h2>
-              <p className="mt-2 max-w-[52ch]">{tx('নমুনা প্রেস হয়ে ঢুকে দেখুন কাজটা মেশিনে মেলে কি না, তারপর দর পাঠান।', 'Enter as the sample press, check the job against your machines, then send a bid.')}</p>
-              <button type="button" className="btn btn-main mt-6" onClick={() => setRole('press')}>{tx('প্রেস হয়ে দর দিন', 'Bid as a press')}</button>
+              <p className="mt-2 max-w-[52ch]">{__DEMO__ ? tx('নমুনা প্রেস হয়ে ঢুকে দেখুন কাজটা মেশিনে মেলে কি না, তারপর দর পাঠান।', 'Enter as the sample press, check the job against your machines, then send a bid.') : tx('প্রেসের অ্যাকাউন্টে ঢুকলে বাজেট দেখা যায়, আর কাজটা আপনার মেশিনে মেলে কি না দেখে দর দেওয়া যায়।', 'Log in to your press account to see the budget, check the job against your machines and bid.')}</p>
+              <button type="button" className="btn btn-main mt-6" onClick={() => (__DEMO__ ? setRole('press') : go(`/login?next=/tenders/${t.id}`))}>{tx('প্রেস হয়ে দর দিন', 'Bid as a press')}</button>
             </div>
           )}
           <Questions t={t} />

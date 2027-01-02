@@ -1,4 +1,4 @@
-# main-এ নতুন কোড এলেই সাইট তৈরি করে gh-pages ব্রাঞ্চে রাখে, GitHub Pages সেখান থেকে দেখায়।
+# main-এ নতুন কোড এলেই ডাটাবেজ ছাড়া ডেমো সাইটটা তৈরি করে gh-pages ব্রাঞ্চে রাখে, GitHub Pages সেখান থেকে দেখায়।
 name: Publish site
 
 on:
@@ -23,7 +23,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build -- --base="/${GITHUB_REPOSITORY#*/}/"
+      - run: npm run build:demo -- --base="/${GITHUB_REPOSITORY#*/}/"
       - name: Prepare files
         run: |
           cp dist/index.html dist/404.html

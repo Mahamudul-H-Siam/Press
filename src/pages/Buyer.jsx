@@ -2,15 +2,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 import BidTable from '../components/BidTable';
 import CompanyBoard from '../components/CompanyBoard';
 import RateTable from '../components/RateTable';
-import { Figures, PageHead, Tabs } from '../components/Bits';
-import { companyOf } from '../data/companies';
-import { pressOf } from '../data/presses';
+import { Figures, PageHead, Tabs, Wait } from '../components/Bits';
 import { UNITS, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
-import { bidUnit, isOpen, useStore } from '../store/Store';
+import { bidUnit, isOpen, useLoad, useStore } from '../store/Store';
 
 export default function Buyer() {
-  const { company, tenders, bids, questions, shortlist, award } = useStore();
+  const { company, companyOf, pressOf, tenders, bids, questions, shortlist, award, load } = useStore();
+  const state = useLoad('work');
   const { tx, L, n, qty, budget, lakh, left, bidCount } = useLang();
   const [params, setParams] = useSearchParams();
   const mine = tenders.filter((t) => t.buyerId === company);
@@ -18,15 +17,23 @@ export default function Buyer() {
   const tab = params.get('tab') ?? 'materials';
   const t = mine.find((x) => x.id === params.get('job')) ?? live[0] ?? mine[0];
   // বাছাই করা কাজটা শেষ হয়ে গেলেও তালিকায় থাকে
-  const cards = live.includes(t) ? live : [t, ...live];
+  const cards = !t ? [] : live.includes(t) ? live : [t, ...live];
   const of = (id) => bids.filter((b) => b.tender === id);
-  const winner = of(t.id).find((b) => b.status === 'won');
+  const winner = t && of(t.id).find((b) => b.status === 'won');
   const ids = mine.map((x) => x.id);
   const waiting = questions.filter((q) => ids.includes(q.tender) && !q.a);
 
   return (
     <div className="app">
-      <PageHead title={L(companyOf(company).name)} side={<div className="flex flex-wrap gap-4"><Link to="/login" className="btn">{tx('অন্য কোম্পানিতে ঢুকুন', 'Switch company')}</Link><Link to="/buyer/post-tender" className="btn btn-main">{tx('নতুন টেন্ডার দিন', 'Post a new tender')}</Link></div>}>{tx('আপনার সব টেন্ডার, ম্যাটেরিয়াল আর রেট। রেট এই অ্যাকাউন্টের বাইরে দেখা যায় না।', 'All your tenders, materials and rates. The rates are not shown outside this account.')}</PageHead>
+      <PageHead title={L(companyOf(company).name)} side={<div className="flex flex-wrap gap-4">{__DEMO__ && <Link to="/login" className="btn">{tx('অন্য কোম্পানিতে ঢুকুন', 'Switch company')}</Link>}<Link to="/buyer/post-tender" className="btn btn-main">{tx('নতুন টেন্ডার দিন', 'Post a new tender')}</Link></div>}>{tx('আপনার সব টেন্ডার, ম্যাটেরিয়াল আর রেট। রেট এই অ্যাকাউন্টের বাইরে দেখা যায় না।', 'All your tenders, materials and rates. The rates are not shown outside this account.')}</PageHead>
+      {state !== 'ready' ? <div className="wrap py-10"><Wait state={state} retry={() => load('work', '')} /></div> : !t ? (
+        <div className="wrap py-10">
+          <div className="rounded-card bg-paper-2 p-8">
+            <p className="text-lg">{tx('এখনো কোনো টেন্ডার দেননি। প্রথমটা দিলেই প্রেস দর দিতে শুরু করবে।', 'You have not posted a tender yet. Presses can bid as soon as you post the first one.')}</p>
+            <Link to="/buyer/post-tender" className="btn btn-solid mt-5">{tx('প্রথম টেন্ডার দিন', 'Post your first tender')}</Link>
+          </div>
+        </div>
+      ) : (
       <div className="wrap space-y-12 py-10">
         <Figures items={[
           [tx('খোলা টেন্ডার', 'Open tenders'), n(live.length)],
@@ -65,10 +72,11 @@ export default function Buyer() {
               <p className="mt-2 text-lg">{tx(`${lakh(bidUnit(winner) * t.qty)} টাকার পুরোটাই যাবে সরাসরি প্রেসে।`, `All ${lakh(bidUnit(winner) * t.qty)} goes straight to the press.`)}</p>
             </div>
           )}
-          <BidTable tender={t} bids={of(t.id)} onShortlist={(b) => shortlist(b.id)} onAward={(b) => { award(t.id, b.id); setParams({ tab: 'bids', job: t.id }, { replace: true }); }} />
+          <BidTable tender={t} bids={of(t.id)} onShortlist={shortlist} onAward={(b) => { award(b); setParams({ tab: 'bids', job: t.id }, { replace: true }); }} />
         </section>
         </>}
       </div>
+      )}
     </div>
   );
 }

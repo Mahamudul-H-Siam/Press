@@ -1,15 +1,14 @@
 import { Check, X } from 'lucide-react';
-import { pressOf, MY_PRESS, TIERS, tierFor } from '../data/presses';
+import { TIERS, tierFor } from '../data/tiers';
 import { finishOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 
 // প্রেসের প্রোফাইল আর টেন্ডারের স্পেক নিয়ম মেনে মেলায়। পরে এখানে এআই বসবে।
 export default function FitCheck({ t }) {
-  const { myTier } = useStore();
+  const { me, myTier } = useStore();
   const { tx, L, list } = useLang();
-  const me = pressOf(MY_PRESS);
-  const need = tierFor(t.max);
+  const need = t.tier ?? tierFor(t.max);
   const missing = t.finishes.filter((f) => !me.finishes.includes(f));
   const does = me.types.includes(t.type);
   const names = (ids) => list(ids.map(finishOf));

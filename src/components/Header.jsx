@@ -57,10 +57,12 @@ function RoleSelect({ id, onDone }) {
 
 export default function Header() {
   const [open, setOpen] = useState(false);
-  const { role } = useStore();
+  const { role, logout } = useStore();
   const { tx } = useLang();
+  const go = useNavigate();
   const close = () => setOpen(false);
   const cta = role ? [ROLES[role].home, tx('আমার ড্যাশবোর্ড', 'My dashboard')] : ['/login', tx('লগইন', 'Log in')];
+  const leave = (cls) => <button type="button" className={cls} onClick={async () => { close(); if (await logout()) go('/'); }}>{tx('লগআউট', 'Log out')}</button>;
   const link = ({ isActive }) => `py-2 font-bold whitespace-nowrap hover:text-accent-2 ${isActive ? 'text-accent-2' : ''}`;
 
   return (
@@ -73,7 +75,7 @@ export default function Header() {
         <div className="ml-auto flex items-center gap-3">
           <LangSwitch />
           <div className="hidden items-center gap-3 lg:flex">
-            <RoleSelect id="role-top" />
+            {__DEMO__ ? <RoleSelect id="role-top" /> : role && leave('btn btn-sm')}
             <Link to={cta[0]} className="btn btn-sm btn-light">{cta[1]}</Link>
           </div>
           <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? tx('মেনু বন্ধ করুন', 'Close menu') : tx('মেনু খুলুন', 'Open menu')} className="grid size-11 place-items-center lg:hidden">
@@ -84,8 +86,9 @@ export default function Header() {
       {open && (
         <div className="wrap flex flex-col gap-2 pb-6 text-lg lg:hidden">
           {NAV.map(([to, bn, en]) => <NavLink key={to} to={to} onClick={close} className={link}>{tx(bn, en)}</NavLink>)}
-          <div className="my-2"><RoleSelect id="role-menu" onDone={close} /></div>
+          {__DEMO__ && <div className="my-2"><RoleSelect id="role-menu" onDone={close} /></div>}
           <Link to={cta[0]} onClick={close} className="btn btn-light">{cta[1]}</Link>
+          {!__DEMO__ && role && leave('btn')}
         </div>
       )}
     </header>

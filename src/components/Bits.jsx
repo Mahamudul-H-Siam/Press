@@ -1,5 +1,5 @@
 import { BadgeCheck, Lock } from 'lucide-react';
-import { TIERS } from '../data/presses';
+import { TIERS } from '../data/tiers';
 import { useLang } from '../i18n/Lang';
 
 export const TILT = [-1.2, 0.9, -0.7, 1.4, -1.6, 0.6];
@@ -45,6 +45,13 @@ export function PageHead({ title, children, side }) {
       </div>
     </div>
   );
+}
+
+// ডেটা আসার আগে, বা না এলে
+export function Wait({ state, retry }) {
+  const { tx } = useLang();
+  if (state === 'error') return <div className="rounded-card bg-paper-2 p-8" role="alert"><p>{tx('তথ্য আনা যায়নি।', 'We could not load this.')}</p><button type="button" className="btn btn-solid mt-4" onClick={retry}>{tx('আবার চেষ্টা করুন', 'Try again')}</button></div>;
+  return <p className="rounded-card bg-paper-2 p-8" role="status">{tx('খুলছে', 'Loading')}</p>;
 }
 
 export function Tabs({ items, value, onChange }) {

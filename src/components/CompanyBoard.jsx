@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
-import { COMPANIES } from '../data/companies';
-import { JOB_TYPES, UNITS } from '../data/options';
+import { JOB_TYPES, UNITS, placeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { isOpen, bidUnit, useStore } from '../store/Store';
 import { materialsOf, totalMaterials } from '../lib/materials';
@@ -11,14 +10,15 @@ import MaterialList, { useAmount } from './MaterialList';
 
 // কোম্পানির ট্যাব। যেটা চাপা আছে সেটা গোলাপি স্টিকার হয়ে উঠে আসে।
 export function CompanyTabs({ value, onChange, className = '' }) {
+  const { companies } = useStore();
   const { tx, L } = useLang();
   return (
     <div role="group" aria-label={tx('কোম্পানি বাছুন', 'Pick a company')} className={`flex flex-wrap gap-3 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-4 ${className}`}>
-      {COMPANIES.map((c) => (
+      {companies.map((c) => (
         <button key={c.id} type="button" aria-pressed={value === c.id} onClick={() => onChange(c.id)}
           className={`fill lift flex-none px-4 py-2 text-left ${value === c.id ? 'fill-pink tilt' : 'fill-white'}`} style={{ '--tilt': value === c.id ? '-1.5deg' : '0deg' }}>
           <span className="block font-bold whitespace-nowrap">{L(c.name)}</span>
-          <span className="quiet block text-sm">{L(c.does)}</span>
+          <span className="quiet block text-sm">{L(c.does) || L(placeOf(c.place))}</span>
         </button>
       ))}
     </div>

@@ -5,8 +5,7 @@ import SizeSheet from '../components/SizeSheet';
 import MaterialList from '../components/MaterialList';
 import TenderCard from '../components/TenderCard';
 import { PageHead } from '../components/Bits';
-import { companyOf } from '../data/companies';
-import { TIERS, tierFor } from '../data/presses';
+import { TIERS, tierFor } from '../data/tiers';
 import { COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
@@ -17,7 +16,7 @@ import { materialsOf } from '../lib/materials';
 const LEAVES = ['book', 'calendar', 'cheque', 'stationery'];
 
 export default function PostTender() {
-  const { addTender, company } = useStore();
+  const { addTender, company, companyOf } = useStore();
   const { tx, L, list } = useLang();
   const go = useNavigate();
   const [f, setF] = useState({
@@ -28,11 +27,17 @@ export default function PostTender() {
   const t = { ...f, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: companyOf(company).name, buyerId: company, leaves: LEAVES.includes(f.type) ? num(f.leaves) : 0 };
   const toggle = (x) => setF({ ...f, finishes: f.finishes.includes(x) ? f.finishes.filter((y) => y !== x) : [...f.finishes, x] });
 
-  const submit = (e) => {
+  const [busy, setBusy] = useState(false);
+  const submit = async (e) => {
     e.preventDefault();
     if (!t.qty) return toast(tx('কত পিস লাগবে লিখুন', 'Enter how many pieces you need'));
     if (!t.min || t.max < t.min) return toast(tx('বাজেটের দুই ঘর ঠিক করে লিখুন', 'Check the two budget fields'));
-    const id = addTender(t);
+    setBusy(true);
+    // কোন কোম্পানির কাজ সেটা সার্ভার লগইন থেকেই জানে
+    const { buyer: _b, buyerId: _i, ...job } = t;
+    const id = await addTender(job);
+    setBusy(false);
+    if (!id) return;
     toast(tx('টেন্ডার খোলা হয়েছে', 'Your tender is open'));
     go(`/tenders/${id}`);
   };
@@ -78,7 +83,7 @@ export default function PostTender() {
             <label className="label mt-5" htmlFor="p-note">{tx('আর কিছু জানানোর আছে?', 'Anything else?')}</label>
             <textarea id="p-note" className="field" rows="3" value={f.note} onChange={on('note')} placeholder={tx('ডেলিভারি কয় ধাপে, ফাইল রেডি কি না, বিশেষ কোনো শর্ত', 'Delivery lots, whether files are ready, special terms')} />
           </fieldset>
-          <button type="submit" className="btn btn-main">{tx('টেন্ডার খুলুন', 'Open the tender')}</button>
+          <button type="submit" className="btn btn-main" disabled={busy}>{tx('টেন্ডার খুলুন', 'Open the tender')}</button>
         </form>
         <aside>
           <div className="lg:sticky lg:top-[100px]">

@@ -1,7 +1,7 @@
 // ডেমোর নমুনা ডেটা। সব কোম্পানি আর প্রেসের নাম কাল্পনিক।
-import { inDays } from '../lib/format';
-import { companyOf, history } from './companies';
-import { pressOf } from './presses';
+import { inDays } from '../lib/format.js';
+import { companyOf, history } from './companies.js';
+import { pressOf } from './presses.js';
 
 const p = (bn, en) => ({ bn, en });
 
