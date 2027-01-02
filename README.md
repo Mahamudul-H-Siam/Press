@@ -76,7 +76,7 @@ npm run build
 npm start                              # updates the tables, then serves the site and the API
 npm run db:admin -- you@example.com    # makes the first admin and prints its password once
 ```
-There is also a `Dockerfile`. The health check address is `/api/health`. Turn on daily backups at the database host before using real data.
+There is also a `Dockerfile`. `/api/live` says the server is up, and `/api/health` also checks the database. For a trial site, set `SAMPLE_PASSWORD` and an empty database gets the sample data and accounts. Turn on daily backups at the database host before using real data.
 
 ## Tests
 ```bash
