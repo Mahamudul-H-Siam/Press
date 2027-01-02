@@ -53,6 +53,8 @@ erDiagram
   presses ||--o{ applications : "waits for check"
   presses ||--o{ press_machines : owns
   presses ||--o{ press_papers : proves
+  press_papers ||--o| press_works : "work order"
+  press_papers ||--o| press_accounts : "bank account"
 ```
 
 There are also small lists (papers, colours, finishes, districts and so on) filled from `src/data`, and an `audit_log` of who did what.
@@ -100,6 +102,21 @@ The original file is kept exactly as given in S3-style storage (`server/files.js
 
 ## Press Profiles
 A press uploads each paper once (`press_papers`, file in `press_paper_files`, PDF or picture up to 3 MB). An admin checks it. Companies then see it on `/presses/<press>` next to the tenders the press has won here, which the site records itself. A verified company can open the file once a tender the press bid on has closed.
+
+The papers are trade licence, TIN, BIN, VAT challan, income tax return proof, BG Press circular, fire licence, environment clearance, bank account, solvency certificate and work orders (`DOCS` in `src/data/options.js`). A work order also says who the job was for, the year and the amount (`press_works`).
+
+The bank account number (`press_accounts`) goes only to the press itself and the admin. Companies get the last four digits and cannot open that file. Like bids, it can be read by anyone with the database password.
+
+## Press Standard
+The site works out a standard for each press from its checked papers that are still valid. Nobody sets it by hand. It is information for the company and does not stop a press from bidding.
+
+| | Papers | Past work |
+|---|---|---|
+| A | trade licence, TIN, BIN, VAT challan, BG Press circular, fire licence, bank account | one job of ৳50 lakh or more in the last 5 years, and a work order at least 3 years old |
+| B | trade licence, TIN, BIN, fire licence | one job of ৳10 lakh or more in the last 5 years |
+| C | trade licence, TIN, BIN | none |
+
+It also says what size of work the press's past jobs cover: its largest job of the last 5 years must be worth at least 80% of the new one, so a ৳2 crore job proves work up to ৳2.5 crore. The 80% and the 3 years follow the guidance in the government's [standard tender document e-PG3](https://bppa.gov.bd/upload/standarddocument/2026-04-07-16-10-18-e-PG3.pdf). The rules are in `src/lib/standard.js`, and the facts they use come from `FACTS` in `server/queries.js`.
 
 ## Put It Online
 It needs a Node.js host and a PostgreSQL database. Settings are environment variables, listed in `.env.example`. Never commit real ones.

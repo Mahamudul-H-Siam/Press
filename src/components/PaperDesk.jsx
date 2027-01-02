@@ -15,7 +15,7 @@ export default function PaperDesk() {
   };
   return (
     <section>
-      <p className="max-w-[60ch]">{tx('নম্বরটা যে অফিস দিয়েছে তাদের তালিকায় মিলিয়ে দেখুন। অনুমোদন দিলে কোম্পানি এটাকে যাচাই করা কাগজ হিসেবে দেখবে।', 'Match the number with the office that issued it. Once you approve a paper, companies see it as checked.')}</p>
+      <p className="max-w-[60ch]">{tx('নম্বরটা যে অফিস দিয়েছে তাদের তালিকায় মিলিয়ে দেখুন। অনুমোদন দিলে কোম্পানি এটাকে যাচাই করা কাগজ হিসেবে দেখবে।', 'Match the number with the office that issued it. Once you approve a paper, companies see it as checked.')} {tx('ওয়ার্ক অর্ডার হলে যে কোম্পানি কাজ দিয়েছিল তাদের কাছে টাকা আর বছর মিলিয়ে নিন, কারণ এটা থেকেই প্রেসের স্ট্যান্ডার্ড হয়।', 'For a work order, confirm the amount and year with the company that gave the job, because the press’s standard comes from it.')}</p>
       <ul className="mt-6 divide-y divide-rule border-y border-rule">
         {checks.map((d) => (
           <li key={d.id} className="grid items-center gap-x-8 gap-y-3 py-5 md:grid-cols-[3fr_5fr_minmax(290px,auto)]">

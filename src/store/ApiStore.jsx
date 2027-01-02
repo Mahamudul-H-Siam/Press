@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import { useLang } from '../i18n/Lang';
 import { TIERS } from '../data/tiers';
 import { packFile } from '../lib/file';
+import { factsOf } from '../lib/standard';
 import { Ctx } from './context';
 import { errorText } from './errors';
 
@@ -123,6 +124,8 @@ export function StoreProvider({ children }) {
       const one = await call(method, path, body);
       if (at === visit.current) set((o) => ({ ...o, ...load.putTender(o, one) }));
     };
+    // কাগজ বদলালে স্ট্যান্ডার্ডও সাথে সাথে বদলায়
+    const putPapers = (papers) => set((o) => ({ ...o, papers, me: o.me && { ...o.me, facts: factsOf(papers) } }));
     const at = (id) => `/tenders/${encodeURIComponent(id)}`;
     return {
       login: act(async (who, password) => { await call('POST', '/auth/login', { who, password }); return enter(); }),
@@ -145,8 +148,8 @@ export function StoreProvider({ children }) {
       ask: act((tender, text) => save('POST', `${at(tender)}/questions`, { text })),
       answer: act((id, text) => save('PUT', `/questions/${id}/answer`, { text })),
       decide: act(async (id, status) => { const q = await call('POST', `/admin/applications/${id}/decision`, { status }); set((o) => ({ ...o, queue: q.map(toQueue) })); }),
-      addPaper: act(async ({ file, ...x }) => { const papers = await call('POST', '/press/papers', { ...x, file: await packFile(file) }); set((o) => ({ ...o, papers })); }),
-      removePaper: act(async (id) => { const papers = await call('DELETE', `/press/papers/${id}`); set((o) => ({ ...o, papers })); }),
+      addPaper: act(async ({ file, ...x }) => { const papers = await call('POST', '/press/papers', { ...x, file: await packFile(file) }); putPapers(papers); }),
+      removePaper: act(async (id) => { const papers = await call('DELETE', `/press/papers/${id}`); putPapers(papers); }),
       checkPaper: act(async (id, status) => { const checks = await call('POST', `/admin/papers/${id}/decision`, { status }); set((o) => ({ ...o, checks })); }),
       requestUpgrade: act(async () => { const who = await call('POST', '/press/application'); set((o) => ({ ...o, me: who.press })); }),
       saveSkills: act(async (skills) => { const who = await call('PATCH', '/press', skills); set((o) => ({ ...o, me: who.press })); }),

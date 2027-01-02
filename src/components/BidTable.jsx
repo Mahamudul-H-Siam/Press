@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLang } from '../i18n/Lang';
 import { bidUnit, useStore } from '../store/Store';
-import { BidStatus, Receipt, TierTag } from './Bits';
+import { BidStatus, Receipt, StandardTag, TierTag } from './Bits';
 
 const PARTS = [
   ['paper', ['কাগজ', 'Paper'], 'bg-ink'],
@@ -59,9 +59,10 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
                     <p><Link to={`/presses/${b.press}`} className="link text-lg">{L(p.name)}</Link></p>
                     <p className="text-sm">{L(p.place)}</p>
                     <p className="text-sm">{L(p.machine)}</p>
+                    {p.facts?.big && <p className="text-sm">{tx(`আগের সবচেয়ে বড় কাজ ${lakh(p.facts.big)}`, `Largest past job ${lakh(p.facts.big)}`)}</p>}
                     {b.note && <p className="mt-1 max-w-[40ch] text-sm italic">{b.note}</p>}
                     {b.receipt && <p className="mt-1 text-sm text-muted"><Receipt b={b} /></p>}
-                    <div className="mt-2 flex flex-wrap gap-2"><TierTag level={p.id === me?.id ? me.tier : p.tier} />{b.status !== 'sent' && <BidStatus status={b.status} />}</div>
+                    <div className="mt-2 flex flex-wrap gap-2"><TierTag level={p.id === me?.id ? me.tier : p.tier} /><StandardTag facts={p.facts} />{b.status !== 'sent' && <BidStatus status={b.status} />}</div>
                   </div>
                 </td>
                 <td data-l={H.unit} className="px-4 py-4">

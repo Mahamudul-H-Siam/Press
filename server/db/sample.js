@@ -1,6 +1,6 @@
 // নমুনা কোম্পানি, প্রেস, টেন্ডার আর দর। ডেমো সাইট যে ডেটা দেখায় হুবহু সেটাই। সব কাল্পনিক।
 import { COMPANIES } from '../../src/data/companies.js';
-import { OUTSIDE, calendarTenders, closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from '../../src/data/online.js';
+import { OUTSIDE, calendarTenders, closedBids, closedTender, onlineBids, onlineTenders, samplePapers, sampleProofs } from '../../src/data/online.js';
 import { CROWD, PRESSES } from '../../src/data/presses.js';
 import { seed } from '../../src/data/seed.js';
 import { audit, hashPassword } from '../auth.js';
@@ -110,6 +110,29 @@ export const addCalendarSample = (db) => db.tx(async (t) => {
   return true;
 });
 
+// প্রেসের স্ট্যান্ডার্ড: বাকি কাগজ, আগের ওয়ার্ক অর্ডার আর ব্যাংক অ্যাকাউন্ট। একবারই বসে।
+export const addStandardSample = (db) => db.tx(async (t) => {
+  await t.query('select pg_advisory_xact_lock(7038)');
+  const [go] = await t.query(`select 1 as x where exists (select 1 from audit_log where action = 'sample.fair') and not exists (select 1 from audit_log where action = 'sample.standard')`);
+  if (!go) return false;
+  const put = putAll(t);
+  await put(
+    `insert into press_papers (press_id, kind_id, detail, status, decided_at)
+     select p.id, x.kind, x.detail, 'ok', now() from jsonb_to_recordset($1::jsonb) as x(id int, press text, kind text, detail text) join presses p on p.slug = x.press and p.trade_licence like 'SAMPLE%' order by x.id`, sampleProofs());
+  const mine = `join presses p on p.slug = x.press and p.trade_licence like 'SAMPLE%' join press_papers d on d.press_id = p.id and d.kind_id = x.kind and d.detail = x.detail`;
+  const rows = [...sampleProofs(), ...samplePapers()];
+  await put(
+    `insert into press_works (paper_id, client, year, amount) select d.id, x.client, x.year, x.amount
+       from jsonb_to_recordset($1::jsonb) as x(press text, kind text, detail text, client text, year smallint, amount numeric) ${mine}`,
+    rows.filter((x) => x.work).map(({ press, kind, detail, work }) => ({ press, kind, detail, ...work })));
+  await put(
+    `insert into press_accounts (paper_id, holder, number) select d.id, x.holder, x.number
+       from jsonb_to_recordset($1::jsonb) as x(press text, kind text, detail text, holder text, number text) ${mine}`,
+    rows.filter((x) => x.account).map(({ press, kind, detail, account }) => ({ press, kind, detail, ...account })));
+  await audit(t, null, 'sample.standard', 'press', 'all');
+  return true;
+});
+
 // বক্স আর ব্যাগের তিন মাপ: আগে বসানো নমুনায় দৈর্ঘ্য, প্রস্থ আর উচ্চতা আলাদা হয়ে বসে। একবারই চলে।
 export const addBoxSample = (db) => db.tx(async (t) => {
   await t.query('select pg_advisory_xact_lock(7038)');
@@ -133,7 +156,8 @@ export async function addLaterSamples(db) {
   const one = await addOnlineSample(db);
   const two = await addFairSample(db);
   const three = await addCalendarSample(db);
-  return (await addBoxSample(db)) || one || two || three;
+  const four = await addBoxSample(db);
+  return (await addStandardSample(db)) || one || two || three || four;
 }
 
 export async function loadSample(db, password) {

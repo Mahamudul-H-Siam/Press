@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Figures, PageHead, PaperLine, PaperStatus, TierTag, Wait } from '../components/Bits';
 import { UNITS, finishOf, typeOf } from '../data/options';
+import StandardCard from '../components/StandardCard';
 import { useLang } from '../i18n/Lang';
 import { useLoad, useStore } from '../store/Store';
 
@@ -26,6 +27,7 @@ export default function PressProfile() {
           [tx('Press-এ পাওয়া টেন্ডার', 'Tenders won on Press'), n(p.won)],
           ...(p.since ? [[tx('কবে থেকে চলছে', 'Running since'), n(p.since).replace(/[,٬]/g, '')]] : []),
         ]} />
+        <StandardCard facts={p.facts} />
         <div className="grid gap-12 lg:grid-cols-2">
           <div className="space-y-12">
           <section>
