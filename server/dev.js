@@ -4,7 +4,7 @@ import { createServer } from 'vite';
 import { buildApp } from './app.js';
 import { openDb } from './db/index.js';
 import { migrate } from './db/migrate.js';
-import { addOnlineSample, isEmpty, loadSample } from './db/sample.js';
+import { addLaterSamples, isEmpty, loadSample } from './db/sample.js';
 
 // শুধু নিজের কম্পিউটারের নমুনা ডাটাবেজের জন্য। আসল সার্ভারে এই ফাইল চলে না।
 const SAMPLE = 'press-sample';
@@ -19,7 +19,7 @@ await migrate(db);
 if (!process.env.DATABASE_URL && (await isEmpty(db))) {
   console.log('Setting up the sample database, a few seconds...');
   await loadSample(db, SAMPLE);
-} else if (!process.env.DATABASE_URL) await addOnlineSample(db);
+} else if (!process.env.DATABASE_URL) await addLaterSamples(db);
 const api = await buildApp(db, { logger: false });
 const address = await api.listen({ port: 0, host: '127.0.0.1' });
 

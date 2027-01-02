@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import Papers from '../components/Papers';
 import FinalCall from '../components/FinalCall';
 import TenderCard from '../components/TenderCard';
-import { BidStatus, Figures, PageHead, Tabs, TierTag, Wait } from '../components/Bits';
+import { BidStatus, Figures, PageHead, Receipt, Tabs, TierTag, Wait } from '../components/Bits';
 import { FINISHES, JOB_TYPES } from '../data/options';
 import { TIERS, tierFor } from '../data/tiers';
 import { useLang } from '../i18n/Lang';
@@ -64,6 +65,7 @@ function Profile({ me }) {
           </>
         )}
       </div>
+      <div className="lg:col-span-2"><Papers me={me} /></div>
       {!__DEMO__ && <Skills me={me} />}
     </div>
   );
@@ -115,7 +117,7 @@ export default function Supplier() {
               return t && (
                 <li key={b.id} className="grid items-center gap-3 border-b border-rule py-5 sm:grid-cols-[5fr_3fr_auto]">
                   <div><Link to={`/tenders/${t.id}`} className="link text-lg">{L(t.title)}</Link><p className="text-muted">{L(t.buyer)}</p></div>
-                  <div><p className="display text-xl">{lakh(bidUnit(b) * t.qty)}</p><p className="text-sm">{tx(`${rate(bidUnit(b))} করে, ${n(b.days)} দিনে`, `${rate(bidUnit(b))} each, in ${days(b.days)}`)}</p></div>
+                  <div><p className="display text-xl">{lakh(bidUnit(b) * t.qty)}</p><p className="text-sm">{tx(`${rate(bidUnit(b))} করে, ${n(b.days)} দিনে`, `${rate(bidUnit(b))} each, in ${days(b.days)}`)}</p>{b.receipt && <p className="text-sm text-muted"><Receipt b={b} /></p>}</div>
                   <div><BidStatus status={b.status} /></div>
                   {t.final && t.status === 'open' && <div className="sm:col-span-3"><FinalCall t={t} mine /></div>}
                 </li>

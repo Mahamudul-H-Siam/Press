@@ -7,7 +7,7 @@ import FinalCall from '../components/FinalCall';
 import FitCheck from '../components/FitCheck';
 import MaterialList from '../components/MaterialList';
 import SizeSheet from '../components/SizeSheet';
-import { BidStatus, Hidden, TierTag, Verified, Wait } from '../components/Bits';
+import { BidStatus, Hidden, Receipt, TierTag, Verified, Wait } from '../components/Bits';
 import { TIERS, tierFor } from '../data/tiers';
 import { UNITS, colorOf, finishOf, paperOf, placeOf, proofOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
@@ -39,7 +39,7 @@ function BidForm({ t, mine }) {
   return (
     <form onSubmit={submit} className="rounded-card bg-paper-2 p-5 sm:p-8">
       <h2>{mine ? tx('দর বদলান', 'Change your bid') : tx('আপনার দর দিন', 'Your bid')}</h2>
-      <p className="mt-1">{tx(`এক ${one} ছাপতে কত টাকা লাগবে, ভেঙে লিখুন। অন্য প্রেস এটা দেখবে না।`, `Split out what one ${one} costs to print. Other presses will not see this.`)}</p>
+      <p className="mt-1">{tx(`এক ${one} ছাপতে কত টাকা লাগবে, ভেঙে লিখুন। শেষ দিন পার হওয়ার আগে সাইট এটা কাউকে দেখায় না, কোম্পানিকেও না।`, `Split out what one ${one} costs to print. Until bidding ends the site shows it to nobody, not even the company.`)}</p>
       <div className="mt-6 grid grid-cols-2 items-end gap-4 xl:grid-cols-5">
         {COSTS.map(([k, bn, en]) => (
           <div key={k}><label className="label" htmlFor={`b-${k}`}>{tx(bn, en)} (৳)</label><input id={`b-${k}`} className="field" inputMode="decimal" value={f[k]} onChange={on(k)} placeholder={n(0)} /></div>
@@ -62,13 +62,17 @@ function BidForm({ t, mine }) {
 
 function PressSide({ t, tier, bids }) {
   const { me, myTier } = useStore();
-  const { tx, L, rate, lakh, n, days } = useLang();
+  const { tx, L, rate, lakh, n, days, date } = useLang();
   const mine = bids.find((b) => b.press === me.id);
   return (
     <div className="space-y-8">
       {mine && (
         <div className="fill fill-pink slap flex flex-wrap items-center justify-between gap-3 p-5" role="status">
+          <div>
           <p className="text-lg font-bold">{tx(`আপনার দর ${rate(bidUnit(mine))} করে, মোট ${lakh(bidUnit(mine) * t.qty)}, ${n(mine.days)} দিনে।`, `Your bid is ${rate(bidUnit(mine))} each, ${lakh(bidUnit(mine) * t.qty)} in total, in ${days(mine.days)}.`)}</p>
+          {mine.receipt && <p className="mt-1"><Receipt b={mine} /></p>}
+          {isOpen(t) && <p className="mt-1 text-sm">{tx(`${date(t.deadline)} পার হলে দর খুলবে। তার আগে কোম্পানি শুধু জানে কয়টা দর এসেছে।`, `It opens after ${date(t.deadline)}. Until then the company only knows how many bids came in.`)}</p>}
+          </div>
           <BidStatus status={mine.status} />
         </div>
       )}
@@ -100,12 +104,12 @@ function Questions({ t }) {
   return (
     <section>
       <h2>{tx('প্রশ্ন ও উত্তর', 'Questions and answers')}</h2>
-      <p className="mt-1 text-muted">{tx('সব প্রেস একই উত্তর দেখে, তাই কেউ বাড়তি সুবিধা পায় না।', 'Every press sees the same answers, so nobody gets an edge.')}</p>
+      <p className="mt-1 text-muted">{tx('সব প্রেস একই উত্তর দেখে, আর কে প্রশ্ন করেছে সেটা কাউকে দেখানো হয় না।', 'Every press sees the same answers, and nobody is told who asked.')}</p>
       <ul className="mt-5 divide-y divide-rule border-y border-rule">
         {list.map((q) => (
           <li key={q.id} className="py-5">
             <p className="text-lg font-bold">{L(q.q)}</p>
-            <p className="text-sm text-muted">{L(q.by)}</p>
+            <p className="text-sm text-muted">{q.mine ? tx('আপনার প্রশ্ন', 'Your question') : tx('একটা প্রেস', 'A press')}</p>
             {q.a ? <p className="mt-3 rounded-card bg-paper-2 px-5 py-3">{L(q.a)}</p> : owner ? (
               <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (replies[q.id]?.trim()) answer(q.id, replies[q.id].trim()); }}>
                 <input id={`a-${q.id}`} className="field min-w-[220px] flex-1" aria-label={tx('উত্তর লিখুন', 'Write an answer')} placeholder={tx('উত্তর লিখুন', 'Write an answer')} value={replies[q.id] ?? ''} onChange={(e) => setReplies({ ...replies, [q.id]: e.target.value })} />

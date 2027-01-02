@@ -1,6 +1,8 @@
 import { BadgeCheck, Lock } from 'lucide-react';
 import { TIERS } from '../data/tiers';
+import { docOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
+import { daysLeft } from '../lib/format';
 
 export const TILT = [-1.2, 0.9, -0.7, 1.4, -1.6, 0.6];
 
@@ -30,6 +32,32 @@ const BID = {
 export function BidStatus({ status }) {
   const { tx } = useLang();
   return <span className={`tag ${BID[status][1]}`}>{tx(...BID[status][0])}</span>;
+}
+
+// দর জমার রসিদ। প্রেস আর কোম্পানি দুজনেই একই নম্বর দেখে।
+export function Receipt({ b }) {
+  const { tx, date } = useLang();
+  const at = b.sent && `${date(b.sent.slice(0, 10))}, ${b.sent.slice(11)}`;
+  return <>{tx('রসিদ', 'Receipt')} <span className="font-bold">{b.receipt}</span>{at && <span>, {at}</span>}</>;
+}
+
+const PAPER = { wait: [['যাচাই চলছে', 'Being checked'], 'bg-paper-2 text-ink'], ok: [['যাচাই করা', 'Checked'], 'bg-accent-2 text-ink'], no: [['ফেরত এসেছে', 'Sent back'], 'bg-ink text-paper'], old: [['মেয়াদ শেষ', 'Expired'], 'bg-accent text-accent-ink'] };
+export function PaperStatus({ d }) {
+  const { tx } = useLang();
+  const [label, look] = PAPER[d.status === 'ok' && d.expires && daysLeft(d.expires) < 0 ? 'old' : d.status];
+  return <span className={`tag ${look}`}>{tx(...label)}</span>;
+}
+
+// একটা কাগজের নাম, নম্বর, মেয়াদ আর ফাইল
+export function PaperLine({ d }) {
+  const { tx, L, date } = useLang();
+  return (
+    <div className="min-w-0">
+      <p className="text-lg font-bold">{L(docOf(d.kind))}</p>
+      <p className="break-words">{d.detail}</p>
+      {(d.expires || d.file) && <p className="flex flex-wrap items-center gap-x-4 text-sm">{d.expires && <span className="text-muted">{tx(`মেয়াদ ${date(d.expires)}`, `Valid until ${date(d.expires)}`)}</span>}{d.file && <a className="link py-2" href={`/api/papers/${d.id}/file`} target="_blank" rel="noopener noreferrer">{tx('কাগজটা খুলুন', 'Open the paper')}</a>}</p>}
+    </div>
+  );
 }
 
 // ভেতরের পাতার মাথা

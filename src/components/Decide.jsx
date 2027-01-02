@@ -1,8 +1,9 @@
 import { useState } from 'react';
+import { Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useLang } from '../i18n/Lang';
 import { inDays } from '../lib/format';
-import { useStore } from '../store/Store';
+import { isOpen, useStore } from '../store/Store';
 import BidTable from './BidTable';
 import FinalCall from './FinalCall';
 
@@ -37,18 +38,26 @@ function CallForm({ t, picked, onDone }) {
       <textarea rows="2" maxLength="600" {...on('papers')} />
       <div className="mt-5 flex flex-wrap items-center gap-4">
         <button type="submit" className="btn btn-main" disabled={busy || !picked}>{t.called ? tx('নতুন তথ্য পাঠান', 'Send the change') : picked ? tx(`${n(picked)}টা প্রেসকে ডাকুন`, `Call ${picked} press${picked === 1 ? '' : 'es'}`) : tx('আগে প্রেস বাছুন', 'Pick presses first')}</button>
-        {!t.called && <p className="max-w-[40ch] text-sm">{tx('ডাকার পর এই টেন্ডারে আর নতুন দর নেওয়া হবে না।', 'Once you call them, this tender takes no more bids.')}</p>}
       </div>
     </form>
   );
 }
 
 export default function Decide({ t, bids }) {
-  const { shortlist, award, pickTop } = useStore();
-  const { tx, n } = useLang();
+  const { shortlist, award, pickTop, bidsOn, endBidding } = useStore();
+  const { tx, n, date, bidCount } = useLang();
   const [edit, setEdit] = useState(false);
   const picked = bids.filter((b) => b.status === 'short').length;
   const counts = COUNTS.filter((c) => c < bids.length);
+  if (isOpen(t)) {
+    return (
+      <div className="fill fill-lime p-5 sm:p-6">
+        <h3 className="flex items-center gap-3"><Lock className="size-6 flex-none" aria-hidden="true" />{tx(`${bidCount(bidsOn(t))}, সব বন্ধ খামে`, `${bidCount(bidsOn(t))}, all sealed`)}</h3>
+        <p className="mt-2 max-w-[60ch]">{tx(`${date(t.deadline)} পার হলে সব দর একসাথে খুলবে। তার আগে সাইট কাউকে দর দেখায় না: আপনাকে না, অন্য প্রেসকে না, Press-এর দলকেও না।`, `All bids open together after ${date(t.deadline)}. Until then the site shows the prices to nobody: not you, not other presses, not the Press team.`)}</p>
+        {__DEMO__ && <button type="button" className="btn btn-sm mt-4" onClick={() => endBidding(t.id)}>{tx('ডেমো: শেষ দিন পার করে দিন', 'Demo: skip past the last day')}</button>}
+      </div>
+    );
+  }
   return (
     <div className="space-y-6">
       {t.called && t.final && <FinalCall t={t}>{t.status === 'open' && !edit && <button type="button" className="btn btn-sm mt-4" onClick={() => setEdit(true)}>{tx('দিন বা ঠিকানা বদলান', 'Change the day or address')}</button>}</FinalCall>}

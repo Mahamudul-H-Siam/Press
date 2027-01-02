@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useLang } from '../i18n/Lang';
 import { TIERS } from '../data/tiers';
+import { packFile } from '../lib/file';
 import { Ctx } from './context';
 import { errorText } from './errors';
 
@@ -41,7 +42,7 @@ const toQueue = (a) => ({
   doc: LICENCE,
 });
 
-const START = { role: null, myCompany: null, me: null, companies: [], tenders: [], bids: [], questions: [], queue: [], loads: {} };
+const START = { role: null, myCompany: null, me: null, companies: [], tenders: [], bids: [], questions: [], queue: [], papers: [], checks: [], profiles: {}, loads: {} };
 
 export function StoreProvider({ children }) {
   const { tx } = useLang();
@@ -76,6 +77,9 @@ export function StoreProvider({ children }) {
       tender: async (id) => { const one = await call('GET', `/tenders/${encodeURIComponent(id)}`); return (o) => putTender(o, one); },
       work: async () => { const w = await call('GET', '/me/work'); return (o) => ({ tenders: merge(o.tenders, w.tenders), bids: w.bids, questions: w.questions }); },
       queue: async () => { const q = (await call('GET', '/admin/applications')).map(toQueue); return () => ({ queue: q }); },
+      papers: async () => { const papers = await call('GET', '/press/papers'); return () => ({ papers }); },
+      checks: async () => { const checks = await call('GET', '/admin/papers'); return () => ({ checks }); },
+      profile: async (id) => { const one = await call('GET', `/presses/${encodeURIComponent(id)}`); return (o) => ({ profiles: { ...o.profiles, [id]: one } }); },
     };
     const run = async (kind, id) => {
       const at = visit.current;
@@ -127,6 +131,9 @@ export function StoreProvider({ children }) {
       ask: act((tender, text) => save('POST', `${at(tender)}/questions`, { text })),
       answer: act((id, text) => save('PUT', `/questions/${id}/answer`, { text })),
       decide: act(async (id, status) => { const q = await call('POST', `/admin/applications/${id}/decision`, { status }); set((o) => ({ ...o, queue: q.map(toQueue) })); }),
+      addPaper: act(async ({ file, ...x }) => { const papers = await call('POST', '/press/papers', { ...x, file: await packFile(file) }); set((o) => ({ ...o, papers })); }),
+      removePaper: act(async (id) => { const papers = await call('DELETE', `/press/papers/${id}`); set((o) => ({ ...o, papers })); }),
+      checkPaper: act(async (id, status) => { const checks = await call('POST', `/admin/papers/${id}/decision`, { status }); set((o) => ({ ...o, checks })); }),
       requestUpgrade: act(async () => { const who = await call('POST', '/press/application'); set((o) => ({ ...o, me: who.press })); }),
       saveSkills: act(async (skills) => { const who = await call('PATCH', '/press', skills); set((o) => ({ ...o, me: who.press })); }),
     };
@@ -143,7 +150,7 @@ export function StoreProvider({ children }) {
     const runs = (t) => (s.role === 'buyer' && t.buyerId === company) || (s.role === 'admin' && !!t.source);
     return {
       ...s, ...api, load: ask, company, companyOf, pressOf, ownsRates, runs,
-      myTier: s.me?.tier, bidsOn: (t) => t.bidCount, seesMoney: (t) => t.noBudget || t.max != null,
+      profileOf: (id) => s.profiles[id], myTier: s.me?.tier, bidsOn: (t) => t.bidCount, seesMoney: (t) => t.noBudget || t.max != null,
     };
   }, [s, api, ask]);
 

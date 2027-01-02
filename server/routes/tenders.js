@@ -27,7 +27,7 @@ export const materialRows = (t) => materialsOf(t).map((r, position) => ({
 // কাজটা যার: কোম্পানির নিজের টেন্ডার, আর বাইরের কোম্পানির হলে Press-এর দল
 const RUNS = `(t.company_id = $2::uuid or ($3::text = 'admin' and t.source_url is not null))`;
 const owned = async (t, v, tender) => {
-  const [row] = await t.query(`select t.id, t.status::text as status, t.final_called_at is not null as called from tenders t where t.code = $1 and ${RUNS} for update`, [tender, v.companyId, v.role]);
+  const [row] = await t.query(`select t.id, t.status::text as status, t.final_called_at is not null as called, ${OPEN} as sealed from tenders t where t.code = $1 and ${RUNS} for update`, [tender, v.companyId, v.role]);
   if (!row) throw new Oops(404, 'not_found');
   return row;
 };
@@ -116,7 +116,7 @@ export default async function tenders(app) {
          values ($1, $2, $3, $4, $5, $6, $7, $8, $9,
                  (select count(*) from bids b join tenders o on o.id = b.tender_id where b.press_id = $2 and b.status = 'won' and o.job_type_id = $10))
          on conflict (tender_id, press_id) do update set created_by = excluded.created_by, paper = excluded.paper, print = excluded.print, finish = excluded.finish,
-                 delivery = excluded.delivery, days = excluded.days, note = excluded.note, similar_jobs = greatest(bids.similar_jobs, excluded.similar_jobs), status = 'sent'`,
+                 delivery = excluded.delivery, days = excluded.days, note = excluded.note, similar_jobs = greatest(bids.similar_jobs, excluded.similar_jobs), status = 'sent', receipt = excluded.receipt, sent_at = now()`,
         [x.id, v.pressId, v.userId, ...cost, b.days, b.note ?? '', x.type]);
       await audit(t, v.userId, 'bid.save', 'tender', req.params.code, { cost, days: b.days });
     });
@@ -127,6 +127,7 @@ export default async function tenders(app) {
     await db.tx(async (t) => {
       const x = await owned(t, req.viewer, req.params.code);
       if (x.status !== 'open' || x.called) throw new Oops(409, 'closed');
+      if (x.sealed) throw new Oops(409, 'sealed');
       const done = await t.query(`update bids set status = $1::bid_status where tender_id = $2 and press_id = (select id from presses where slug = $3) returning id`, [req.body.on ? 'short' : 'sent', x.id, req.body.press]);
       if (!done.length) throw new Oops(404, 'not_found');
       await audit(t, req.viewer.userId, 'bid.shortlist', 'tender', req.params.code, req.body);
@@ -139,6 +140,7 @@ export default async function tenders(app) {
     await db.tx(async (t) => {
       const x = await owned(t, req.viewer, req.params.code);
       if (x.status !== 'open' || x.called) throw new Oops(409, 'closed');
+      if (x.sealed) throw new Oops(409, 'sealed');
       await t.query(
         `update bids b set status = (case when r.n <= $2 then 'short' else 'sent' end)::bid_status
            from (select id, row_number() over (order by unit_price, days, id) as n from bids where tender_id = $1) r where r.id = b.id`, [x.id, req.body.count]);
@@ -157,6 +159,7 @@ export default async function tenders(app) {
     await db.tx(async (t) => {
       const x = await owned(t, req.viewer, req.params.code);
       if (x.status !== 'open') throw new Oops(409, 'closed');
+      if (x.sealed) throw new Oops(409, 'sealed');
       const [ok] = await t.query(`select $1::date between bd_today() and bd_today() + 180 as day, exists (select 1 from bids where tender_id = $2 and status = 'short') as picked`, [b.on, x.id]);
       if (!ok.picked) throw new Oops(409, 'none_picked');
       if (!ok.day) throw new Oops(400, 'bad_final_day');
@@ -170,6 +173,7 @@ export default async function tenders(app) {
     await db.tx(async (t) => {
       const x = await owned(t, req.viewer, req.params.code);
       if (x.status !== 'open') throw new Oops(409, 'closed');
+      if (x.sealed) throw new Oops(409, 'sealed');
       const won = await t.query(`update bids set status = 'won' where tender_id = $1 and press_id = (select id from presses where slug = $2) and (not $3::boolean or status = 'short') returning id`, [x.id, req.body.press, x.called]);
       if (!won.length) throw new Oops(x.called ? 409 : 404, x.called ? 'not_picked' : 'not_found');
       await t.query(`update bids set status = 'lost' where tender_id = $1 and status <> 'won'`, [x.id]);

@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useLang } from '../i18n/Lang';
 import { bidUnit, useStore } from '../store/Store';
-import { BidStatus, TierTag } from './Bits';
+import { BidStatus, Receipt, TierTag } from './Bits';
 
 const PARTS = [
   ['paper', ['কাগজ', 'Paper'], 'bg-ink'],
@@ -22,7 +23,7 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
   const { tx, L, lakh, rate, days, n } = useLang();
   const [sort, setSort] = useState('price');
   const [all, setAll] = useState(false);
-  if (!bids.length) return <p className="rounded-card bg-paper-2 p-8">{tx('এখনো কোনো দর আসেনি। প্রেস দর দিলেই এখানে পাশাপাশি দেখা যাবে।', 'No bids yet. They will line up here as presses send them.')}</p>;
+  if (!bids.length) return <p className="rounded-card bg-paper-2 p-8">{tx('এই কাজে কোনো দর আসেনি।', 'No bids came in for this job.')}</p>;
 
   const sorted = [...bids].sort(SORT[sort][1]);
   // দর অনেক হলে আগে দশটা, তবে বাছাই করা কেউ যেন লুকিয়ে না থাকে
@@ -55,10 +56,11 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
               <tr key={b.id} className={`border-t border-rule align-top ${ROW[b.status] ?? ''}`}>
                 <td className="px-4 py-4">
                   <div className="text-left">
-                    <p className="text-lg font-bold">{L(p.name)}</p>
+                    <p><Link to={`/presses/${b.press}`} className="link text-lg">{L(p.name)}</Link></p>
                     <p className="text-sm">{L(p.place)}</p>
                     <p className="text-sm">{L(p.machine)}</p>
                     {b.note && <p className="mt-1 max-w-[40ch] text-sm italic">{b.note}</p>}
+                    {b.receipt && <p className="mt-1 text-sm text-muted"><Receipt b={b} /></p>}
                     <div className="mt-2 flex flex-wrap gap-2"><TierTag level={p.id === me?.id ? me.tier : p.tier} />{b.status !== 'sent' && <BidStatus status={b.status} />}</div>
                   </div>
                 </td>

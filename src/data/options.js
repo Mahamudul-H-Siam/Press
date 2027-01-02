@@ -47,6 +47,14 @@ export const PROOFS = [
   o('print', 'ছাপা স্যাম্পল', 'Printed sample'), o('dummy', 'হাতে বানানো ডামি', 'Handmade dummy'), o('digital', 'ডিজিটাল কালার প্রুফ', 'Digital colour proof'),
 ];
 
+// প্রেসের কাগজ। হিন্ট: detail ঘরে কী লিখতে হবে
+export const DOCS = [
+  { ...o('trade', 'ট্রেড লাইসেন্স', 'Trade licence'), hint: o('', 'লাইসেন্স নম্বর', 'Licence number') }, { ...o('tin', 'টিআইএন সনদ', 'TIN certificate'), hint: o('', 'টিআইএন নম্বর', 'TIN number') },
+  { ...o('bin', 'ভ্যাট নিবন্ধন (বিআইএন)', 'VAT registration (BIN)'), hint: o('', 'বিআইএন নম্বর', 'BIN number') }, { ...o('fire', 'ফায়ার সার্ভিসের লাইসেন্স', 'Fire service licence'), hint: o('', 'লাইসেন্স নম্বর', 'Licence number') },
+  { ...o('environment', 'পরিবেশ ছাড়পত্র', 'Environment clearance'), hint: o('', 'ছাড়পত্র নম্বর', 'Clearance number') }, { ...o('solvency', 'ব্যাংক সচ্ছলতার সনদ', 'Bank solvency certificate'), hint: o('', 'কোন ব্যাংক', 'Which bank') },
+  { ...o('work', 'আগের কাজের প্রমাণ', 'Proof of past work'), hint: o('', 'কী কাজ, কার জন্য, কোন বছর, কত পিস', 'What job, for whom, which year, how many') },
+];
+
 // per: "এক পিস" বা "one piece"
 export const UNITS = {
   piece: { bn: 'পিস', en: 'pieces', per: { bn: 'পিস', en: 'piece' } },
@@ -62,3 +70,4 @@ export const paperOf = find(PAPERS);
 export const colorOf = find(COLORS);
 export const finishOf = find(FINISHES);
 export const proofOf = find(PROOFS);
+export const docOf = find(DOCS);

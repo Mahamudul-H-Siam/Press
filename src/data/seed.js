@@ -1,7 +1,7 @@
 // ডেমোর নমুনা ডেটা। সব কোম্পানি আর প্রেসের নাম কাল্পনিক।
 import { inDays } from '../lib/format.js';
 import { companyOf, history } from './companies.js';
-import { onlineBids, onlineTenders } from './online.js';
+import { closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from './online.js';
 import { pressOf } from './presses.js';
 
 const p = (bn, en) => ({ bn, en });
@@ -52,7 +52,7 @@ const bids = [
   b('PR-105', 'nobanno', 0.72, 0.5, 0.4, 0.05, 15, 3),
   b('PR-106', 'tinronga', 1.9, 0.85, 0.2, 0.2, 9, 19),
   b('PR-106', 'purbali', 2, 0.8, 0.2, 0.25, 11, 7),
-  b('PR-107', 'tinronga', 38, 20, 17, 4, 15, 11, 'short'),
+  b('PR-107', 'tinronga', 38, 20, 17, 4, 15, 11),
   b('PR-107', 'harf', 41, 19, 18, 4, 14, 27),
   b('PR-108', 'nobanno', 52, 18, 9, 4, 14, 6),
   b('PR-109', 'dhansiri', 11.5, 4.2, 6.5, 0.8, 20, 10),
@@ -77,5 +77,6 @@ const queue = [
 // online: পরে যোগ হওয়া নমুনা। ডাটাবেজে এগুলো আলাদা করে বসে (server/db/sample.js)।
 export const seed = ({ online = true } = {}) => {
   const past = history();
-  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...(online ? onlineTenders() : []), ...past.tenders], bids: [...bids, ...(online ? onlineBids() : []), ...past.bids], questions, queue, added: [] };
+  const all = [...bids, ...(online ? [...onlineBids(), ...closedBids()] : []), ...past.bids];
+  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...(online ? [closedTender(), ...onlineTenders()] : []), ...past.tenders], bids: all.map((x, i) => ({ ...x, receipt: (((i + 1) * 2654435761) >>> 0).toString(16).toUpperCase().padStart(8, '0') })), questions, queue, added: [], papers: samplePapers() };
 };

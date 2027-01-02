@@ -68,6 +68,7 @@ export const makeFormat = (lang) => {
       return en ? `${d} day${d === 1 ? '' : 's'} left` : `${n(d)} দিন বাকি`;
     },
     days: (d) => (en ? `${d} day${d === 1 ? '' : 's'}` : `${n(d)} দিন`),
-    bidCount: (c) => (en ? (c ? `${c} bid${c === 1 ? '' : 's'}` : 'No bids yet') : c ? `${n(c)}টা দর` : 'এখনো দর নেই'),
+    // null মানে দর নেওয়া চলছে আর এই মানুষের কাছে সংখ্যাটা গোপন
+    bidCount: (c) => (c === null ? (en ? 'Sealed bids' : 'গোপন দর') : en ? (c ? `${c} bid${c === 1 ? '' : 's'}` : 'No bids yet') : c ? `${n(c)}টা দর` : 'এখনো দর নেই'),
   };
 };

@@ -1,6 +1,6 @@
 // নমুনা কোম্পানি, প্রেস, টেন্ডার আর দর। ডেমো সাইট যে ডেটা দেখায় হুবহু সেটাই। সব কাল্পনিক।
 import { COMPANIES } from '../../src/data/companies.js';
-import { OUTSIDE, onlineBids, onlineTenders } from '../../src/data/online.js';
+import { OUTSIDE, closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from '../../src/data/online.js';
 import { CROWD, PRESSES } from '../../src/data/presses.js';
 import { seed } from '../../src/data/seed.js';
 import { audit, hashPassword } from '../auth.js';
@@ -64,6 +64,26 @@ export const addOnlineSample = (db) => db.tx(async (t) => {
   return true;
 });
 
+// দর খোলার নমুনা: দর নেওয়া শেষ এমন দুটো কাজ, আর প্রেসের যাচাই করা কাগজ। এটাও একবারই বসে।
+export const addFairSample = (db) => db.tx(async (t) => {
+  await t.query('select pg_advisory_xact_lock(7038)');
+  const [go] = await t.query(`select 1 as x where exists (select 1 from audit_log where action = 'sample.online') and not exists (select 1 from audit_log where action = 'sample.fair')`);
+  if (!go) return false;
+  const put = putAll(t);
+  await t.query(`update tenders set deadline = bd_today() - 1 where code = 'PR-121' and status = 'open' and deadline >= bd_today() and source_url like 'https://example.com/#%'`);
+  await putTenders(put, [closedTender()], closedBids());
+  await put(
+    `insert into press_papers (press_id, kind_id, detail, expires_on, status, decided_at)
+     select p.id, x.kind, x.detail, x.expires, 'ok', now() from jsonb_to_recordset($1::jsonb) as x(id int, press text, kind text, detail text, expires date) join presses p on p.slug = x.press order by x.id`, samplePapers());
+  await audit(t, null, 'sample.fair', 'tender', 'all');
+  return true;
+});
+
+export async function addLaterSamples(db) {
+  const one = await addOnlineSample(db);
+  return (await addFairSample(db)) || one;
+}
+
 export async function loadSample(db, password) {
   if (!(await isEmpty(db))) throw new Error('The database already has companies in it, so sample data was not added.');
   const s = seed({ online: false });
@@ -104,6 +124,6 @@ export async function loadSample(db, password) {
          from jsonb_to_recordset($1::jsonb) as x(tender text, name text, q jsonb, a jsonb) join tenders t on t.code = x.tender join presses p on p.name_en = x.name`,
       s.questions.map((x) => ({ tender: x.tender, name: x.by.en, q: x.q, a: x.a })));
   });
-  await addOnlineSample(db);
+  await addLaterSamples(db);
   return { companies: COMPANIES.length, tenders: s.tenders.length, bids: s.bids.length };
 }

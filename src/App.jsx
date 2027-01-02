@@ -19,6 +19,7 @@ import Register from './pages/Register';
 import Buyer from './pages/Buyer';
 import PostTender from './pages/PostTender';
 import Supplier from './pages/Supplier';
+import PressProfile from './pages/PressProfile';
 import Admin from './pages/Admin';
 
 // একটা ফাইলের প্রিভিউতে URL বদলানো যায় না, তাই সেখানে মেমরি রাউটার।
@@ -78,6 +79,7 @@ export default function App() {
               <Route path="/buyer" element={<As role="buyer"><Buyer /></As>} />
               <Route path="/buyer/post-tender" element={<As role="buyer"><PostTender /></As>} />
               <Route path="/supplier" element={<As role="press"><Supplier /></As>} />
+              <Route path="/presses/:id" element={__DEMO__ ? <PressProfile /> : <As><PressProfile /></As>} />
               <Route path="/admin/add-tender" element={<As role="admin"><PostTender outside /></As>} />
               <Route path="/admin" element={<As role="admin"><Admin /></As>} />
               <Route path="*" element={<Navigate to="/" replace />} />

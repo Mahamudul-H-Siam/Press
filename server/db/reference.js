@@ -1,9 +1,9 @@
 // ফর্মের তালিকাগুলো (কাগজ, রঙ, জেলা...) এক জায়গায় লেখা: src/data। সেখানে নতুন কিছু যোগ হলে এখান থেকে ডাটাবেজেও বসে।
-import { COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS, UNITS } from '../../src/data/options.js';
+import { COLORS, DOCS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS, UNITS } from '../../src/data/options.js';
 import { TIERS } from '../../src/data/tiers.js';
 
 const LISTS = {
-  job_types: JOB_TYPES, districts: PLACES, papers: PAPERS, colours: COLORS, finishes: FINISHES, proofs: PROOFS,
+  job_types: JOB_TYPES, districts: PLACES, papers: PAPERS, colours: COLORS, finishes: FINISHES, proofs: PROOFS, doc_kinds: DOCS,
   units: Object.entries(UNITS).map(([id, u]) => ({ id, ...u })),
 };
 

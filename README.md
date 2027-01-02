@@ -50,6 +50,7 @@ erDiagram
   companies ||--o{ applications : "waits for check"
   presses ||--o{ applications : "waits for check"
   presses ||--o{ press_machines : owns
+  presses ||--o{ press_papers : proves
 ```
 
 There are also small lists (papers, colours, finishes, districts and so on) filled from `src/data`, and an `audit_log` of who did what.
@@ -58,22 +59,25 @@ To change the tables, add a new file such as `002_add_something.sql`. It runs on
 
 ## From Tender to Winner
 1. A company posts a tender. For a company with no account, an admin adds the tender from the company's own website with a link to the original notice (`tenders.source_url`), and runs it for them.
-2. Presses bid online.
-3. The company, or the admin for an outside tender, picks the best 5 to 7 presses and calls them to the office with a day, an address and the papers to bring. Bidding closes, and only the picked presses see those details.
+2. Presses bid online and get a receipt for each bid. Until the last day has passed nobody sees any price, and a press is never told who else is bidding or how many.
+3. All bids open together. The company, or the admin for an outside tender, picks the best 5 to 7 presses and calls them to the office with a day, an address and the papers to bring. Only the picked presses see those details.
 4. The job goes to one of them.
 
 ## Who Sees Rates
 | | Budget | Bids |
 |---|---|---|
-| Visitor | no | only how many |
-| Company | its own tenders | its own tenders |
+| Visitor | no | how many, after bidding ends |
+| Company | its own tenders | its own tenders, after bidding ends; until then how many |
 | Press, after its check | open jobs, and jobs it bid on | only its own |
-| Press waiting for its check | no | only how many |
-| Admin | all | all |
+| Press waiting for its check | no | how many, after bidding ends |
+| Admin | all | all, after bidding ends; until then how many |
 
 A tender from a company's website can have no budget. Everyone then sees "Budget not stated".
 
-These rules are in `server/queries.js` and tested in `test/rates.test.js`.
+These rules are in `server/queries.js` and tested in `test/rates.test.js` and `test/fair.test.js`. They cover the site and its API. Someone with the database password can still read the tables, so keep that to as few people as possible.
+
+## Press Profiles
+A press uploads each paper once (`press_papers`, file in `press_paper_files`, PDF or picture up to 3 MB). An admin checks it. Companies then see it on `/presses/<press>` next to the jobs the press has won here, which the site records itself. A verified company can open the file once a tender the press bid on has closed.
 
 ## Put It Online
 It needs a Node.js host and a PostgreSQL database. Settings are environment variables, listed in `.env.example`. Never commit real ones.
@@ -117,7 +121,7 @@ src/
   tokens.css   colours, fonts and sizes
 server/
   db/          connection, table changes (migrations) and sample data
-  routes/      the API: accounts, tenders, admin
+  routes/      the API: accounts, tenders, press profiles, admin
   queries.js   everything that is read, and who may see rates
   auth.js      passwords, sessions and log in
 test/          tests for rates, tenders and accounts
@@ -129,4 +133,4 @@ public/        icon and the picture shown when a link is shared
 Every push to `main` builds the demo and puts it on the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/site.yml`).
 
 ## Planned
-Reset a forgotten password by SMS or email, payment for press levels, document upload for checks, and a real AI assistant
+Reset a forgotten password by SMS or email, payment for press levels, and a real AI assistant

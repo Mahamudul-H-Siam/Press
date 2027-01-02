@@ -1,7 +1,7 @@
 // অন্য কোম্পানির টেন্ডারে অনলাইনে দর, তারপর সেরা কয়েকজনকে অফিসে ডাকা
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { addOnlineSample } from '../server/db/sample.js';
+import { addLaterSamples } from '../server/db/sample.js';
 import { webLink } from '../src/lib/link.js';
 import { BID, JOB, inDays, start } from './helpers.js';
 
@@ -12,6 +12,8 @@ before(async () => {
   guest = s.browser();
 });
 after(() => s.stop());
+// দর নেওয়ার শেষ দিন পার করে দেয়
+const shut = (id) => s.db.query('update tenders set deadline = bd_today() - 1 where code = $1', [id]);
 const { min: _a, max: _b, ...OPEN_BUDGET } = JOB;
 const OUT = { ...OPEN_BUDGET, company: 'Test Group', source: 'example.org/tenders/7' };
 const CALL = { on: inDays(7), place: '12 Test Road, Dhaka', papers: 'Trade licence' };
@@ -25,6 +27,8 @@ test('an admin adds an outside tender, presses bid, the top ones are called, one
 
   assert.equal((await press('PUT', `${at}/bid`, BID)).status, 200);
   assert.equal((await small('PUT', `${at}/bid`, { ...BID, paper: 3 })).status, 200);
+  assert.equal((await admin('PUT', `${at}/top`, { count: 1 })).body.error, 'sealed');
+  await shut(made.body.id);
   assert.equal((await admin('PUT', `${at}/final`, CALL)).body.error, 'none_picked');
   const top = (await admin('PUT', `${at}/top`, { count: 1 })).body;
   assert.deepEqual(top.bids.filter((b) => b.status === 'short').map((b) => b.press), ['nobanno']);
@@ -59,6 +63,8 @@ test('the same outside company is not made twice', async () => {
 });
 
 test('a company runs its own tenders, an admin only the outside ones', async () => {
+  assert.equal((await buyer('PUT', '/tenders/PR-101/top', { count: 7 })).body.error, 'sealed');
+  await shut('PR-101');
   for (const [go, code] of [[guest, 401], [press, 403], [admin, 404], [await s.as('niramoy'), 404]]) {
     assert.equal((await go('PUT', '/tenders/PR-101/top', { count: 5 })).status, code);
     assert.equal((await go('PUT', '/tenders/PR-101/final', CALL)).status, code);
@@ -81,4 +87,4 @@ test('bad outside tenders are refused', async () => {
   assert.equal(webLink('example.org:8080/a'), 'https://example.org:8080/a');
 });
 
-test('the online sample is added once', async () => assert.equal(await addOnlineSample(s.db), false));
+test('the later samples are added once', async () => assert.equal(await addLaterSamples(s.db), false));

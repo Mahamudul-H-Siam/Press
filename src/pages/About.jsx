@@ -8,6 +8,9 @@ const ROWS = [
   [['দর কে দেয়', 'Who bids'], ['দালাল, প্রেসের নাম লুকিয়ে', 'The middleman, hiding the press'], ['প্রেস নিজে', 'The press itself']],
   [['দর দিতে যাওয়া', 'Going to bid'], ['সব প্রেসকে অফিসে হাজির হতে হয়', 'Every press has to be at the office'], ['নিজের প্রেসে বসে অনলাইনে', 'Online, from your own press']],
   [['টেন্ডার ফি', 'Tender fee'], ['প্রতিবার ফি দিয়ে দর দিতে হয়', 'A fee each time you bid'], ['লাগে না', 'None']],
+  [['দরের গোপনতা', 'Keeping bids secret'], ['টেন্ডার বাক্স থেকে কাগজ হারায়, দর ফাঁস হয়', 'Papers go missing from the box and rates leak'], ['শেষ দিন পর্যন্ত কেউ দেখে না, প্রতিটা দরের রসিদ থাকে', 'Nobody sees a bid until the last day, and each one has a receipt']],
+  [['জোট বেঁধে দর', 'Presses agreeing on a rate'], ['অফিসে দেখা হয়, সবাই মিলে দাম বাড়ায়', 'They meet at the office and all quote high'], ['কে দর দিচ্ছে কেউ জানে না, তাই যে যার মতো দর দেয়', 'No press knows who else is bidding, so each quotes its own price']],
+  [['অভিজ্ঞতার কাগজ', 'Experience papers'], ['প্রতি টেন্ডারে নতুন করে বানাতে হয়, নকলও চলে', 'Made again for every tender, and some are fake'], ['একবার দিলেই হয়, যাচাইয়ের পর সব কোম্পানি প্রোফাইলে দেখে', 'Given once, checked, and shown to companies on the press’s profile']],
   [['খরচের হিসাব', 'The price'], ['এক থোক টাকা', 'One lump sum'], ['কাগজ, ছাপা, ফিনিশিং আলাদা', 'Paper, printing and finishing apart']],
   [['কাগজের মান', 'Paper quality'], ['ডেলিভারির পর জানা যায়', 'You find out after delivery'], ['শুরুতেই GSM আর স্যাম্পল মেলানো', 'GSM and sample matched first']],
 ];
