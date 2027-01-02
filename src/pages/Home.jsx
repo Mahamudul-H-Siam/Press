@@ -3,9 +3,10 @@ import { Link } from 'react-router-dom';
 import StickerPile from '../components/StickerPile';
 import TenderCard from '../components/TenderCard';
 import CommissionCut from '../components/CommissionCut';
-import BidTable from '../components/BidTable';
+import { CompanyTabs, TenderRows } from '../components/CompanyBoard';
 import TierStairs from '../components/TierStairs';
 import Steps from '../components/Steps';
+import { COMPANIES, companyOf } from '../data/companies';
 import { JOB_TYPES } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { isOpen, useStore } from '../store/Store';
@@ -22,12 +23,13 @@ const DOORS = [
 ];
 
 export default function Home() {
-  const { tenders, bids } = useStore();
-  const { tx, L } = useLang();
+  const { tenders } = useStore();
+  const { tx, L, n } = useLang();
   const [type, setType] = useState('all');
   const open = tenders.filter(isOpen).sort((a, b) => a.deadline.localeCompare(b.deadline));
   const shown = (type === 'all' ? open : open.filter((t) => t.type === type)).slice(0, 5);
-  const sample = tenders.find((t) => t.id === 'PR-101');
+  const [company, setCompany] = useState(COMPANIES[0].id);
+  const own = tenders.filter((t) => t.buyerId === company);
 
   return (
     <>
@@ -65,10 +67,14 @@ export default function Home() {
 
       <section className="bg-ink text-paper">
         <div className="wrap gap-section-s">
-          <h2>{tx('সব দর পাশাপাশি, খরচ ভাঙা', 'Every bid side by side, costs split out')}</h2>
-          <p className="lead mt-4">{tx('কাগজ, ছাপা, ফিনিশিং আর ডেলিভারির দাম আলাদা করে আসে।', 'Paper, printing, finishing and delivery are priced separately.')}</p>
-          <div className="mt-10"><BidTable tender={sample} bids={bids.filter((b) => b.tender === sample.id)} /></div>
-          <p className="mt-4 text-sm text-paper-2">{tx(`উদাহরণ: ${L(sample.title)}। আসল কাজে দর শুধু কোম্পানিই দেখে।`, `Example: ${L(sample.title)}. On a real job only the company sees the bids.`)}</p>
+          <h2>{tx('কোন কোম্পানির কী কী লাগে', 'What each company needs')}</h2>
+          <p className="lead mt-4">{tx('কোম্পানির নামে চাপ দিন। তার টেন্ডার আর প্রতিটার ম্যাটেরিয়াল দেখা যাবে।', 'Pick a company to see its tenders and the materials for each one.')}</p>
+          <CompanyTabs value={company} onChange={setCompany} className="mt-8" />
+          <div className="mt-8 rounded-card bg-paper p-4 text-ink sm:p-8">
+            <h3>{L(companyOf(company).name)}</h3>
+            <div className="mt-5"><TenderRows tenders={own.slice(0, 4)} /></div>
+            <Link to={`/companies?c=${company}`} className="btn btn-solid mt-6">{tx(`${n(own.length)}টা টেন্ডারই দেখুন`, `See all ${own.length} tenders`)}</Link>
+          </div>
         </div>
       </section>
 

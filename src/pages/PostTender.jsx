@@ -2,24 +2,30 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import SizeSheet from '../components/SizeSheet';
+import MaterialList from '../components/MaterialList';
 import TenderCard from '../components/TenderCard';
 import { PageHead } from '../components/Bits';
-import { BUYER, TIERS, tierFor } from '../data/seed';
+import { companyOf } from '../data/companies';
+import { TIERS, tierFor } from '../data/presses';
 import { COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 import { inDays, num } from '../lib/format';
+import { materialsOf } from '../lib/materials';
+
+// এসব কাজে এক কপিতে কত পাতা সেটা না জানলে কাগজের হিসাব হয় না
+const LEAVES = ['book', 'calendar', 'cheque', 'stationery'];
 
 export default function PostTender() {
-  const { addTender } = useStore();
+  const { addTender, company } = useStore();
   const { tx, L, list } = useLang();
   const go = useNavigate();
   const [f, setF] = useState({
-    type: 'carton', title: '', qty: '', size: '', paper: 'card300', colors: '4/0', finishes: [],
+    type: 'carton', title: '', qty: '', size: '', paper: 'card300', colors: '4/0', finishes: [], leaves: '',
     proof: 'print', min: '', max: '', place: 'dhaka', deadline: inDays(10), note: '',
   });
   const on = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const t = { ...f, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: BUYER.name };
+  const t = { ...f, qty: num(f.qty), min: num(f.min) * 100000, max: num(f.max) * 100000, unit: 'piece', buyer: companyOf(company).name, buyerId: company, leaves: LEAVES.includes(f.type) ? num(f.leaves) : 0 };
   const toggle = (x) => setF({ ...f, finishes: f.finishes.includes(x) ? f.finishes.filter((y) => y !== x) : [...f.finishes, x] });
 
   const submit = (e) => {
@@ -52,6 +58,7 @@ export default function PostTender() {
             {legend(tx('কাগজ ও ছাপা', 'Paper and printing'))}
             <div className="grid gap-4 sm:grid-cols-2">
               {input('size', tx('মাপ', 'Size'), { placeholder: tx('১০ × ৭ × ৪ সেমি', '10 × 7 × 4 cm') })}
+              {LEAVES.includes(f.type) && input('leaves', tx('এক কপিতে কত পাতা', 'Sheets in one copy'), { inputMode: 'numeric', placeholder: tx('১০০', '100') })}
               {select('paper', tx('কাগজ', 'Paper'), PAPERS)}
               {select('colors', tx('রঙ', 'Colours'), COLORS)}
               {select('proof', tx('আগে কী দেখতে চান', 'What to see first'), PROOFS)}
@@ -78,6 +85,7 @@ export default function PostTender() {
             <p className="mb-3 font-bold">{tx('প্রেস এভাবে দেখবে', 'How presses will see it')}</p>
             <TenderCard t={t} preview />
             <SizeSheet size={f.size} className="mt-8 max-w-[300px]" />
+            {materialsOf(t).length > 0 && <div className="mt-8"><p className="mb-3 font-bold">{tx('যা যা লাগবে', 'Materials needed')}</p><MaterialList t={t} /></div>}
           </div>
         </aside>
       </div>

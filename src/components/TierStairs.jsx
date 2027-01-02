@@ -1,4 +1,4 @@
-import { TIERS } from '../data/seed';
+import { TIERS } from '../data/presses';
 import { useLang } from '../i18n/Lang';
 
 const HEIGHT = { 1: 'md:min-h-[300px]', 2: 'md:min-h-[400px]', 3: 'md:min-h-[500px]' };

@@ -2,7 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import TenderCard from '../components/TenderCard';
 import { BidStatus, Figures, PageHead, Tabs, TierTag } from '../components/Bits';
-import { MY_PRESS, TIERS, pressOf, tierFor } from '../data/seed';
+import { MY_PRESS, TIERS, pressOf, tierFor } from '../data/presses';
 import { useLang } from '../i18n/Lang';
 import { bidUnit, isOpen, useStore } from '../store/Store';
 

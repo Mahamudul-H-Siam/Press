@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
 import TenderCard from '../components/TenderCard';
-import { TIERS, tierFor } from '../data/seed';
+import { COMPANIES } from '../data/companies';
+import { TIERS, tierFor } from '../data/presses';
 import { JOB_TYPES, PLACES, finishOf, paperOf, placeOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { isOpen, useStore } from '../store/Store';
@@ -11,10 +12,10 @@ import { isOpen, useStore } from '../store/Store';
 const words = (t) => [t.title, t.buyer, paperOf(t.paper), placeOf(t.place), typeOf(t.type), ...t.finishes.map(finishOf)]
   .map((x) => (typeof x === 'string' ? x : `${x.bn} ${x.en}`)).join(' ').toLowerCase();
 
-const EMPTY = { q: '', type: '', place: '', tier: '', sort: 'deadline' };
+const EMPTY = { q: '', type: '', company: '', place: '', tier: '', sort: 'deadline' };
 
 export default function Tenders() {
-  const { tenders } = useStore();
+  const { tenders, role } = useStore();
   const { tx, L, n } = useLang();
   const [params, setParams] = useSearchParams();
   const [f, setF] = useState({ ...EMPTY, ...Object.fromEntries(params) });
@@ -28,9 +29,9 @@ export default function Tenders() {
 
   const list = tenders
     .filter(isOpen)
-    .filter((t) => (!f.type || t.type === f.type) && (!f.place || t.place === f.place) && (!f.tier || tierFor(t.max) === +f.tier))
+    .filter((t) => (!f.type || t.type === f.type) && (!f.company || t.buyerId === f.company) && (!f.place || t.place === f.place) && (!f.tier || tierFor(t.max) === +f.tier))
     .filter((t) => !q || words(t).includes(q))
-    .sort((a, b) => (f.sort === 'budget' ? b.max - a.max : a.deadline.localeCompare(b.deadline)));
+    .sort((a, b) => (f.sort === 'budget' && (role === 'press' || role === 'admin') ? b.max - a.max : a.deadline.localeCompare(b.deadline)));
 
   const select = (k, label, all, opts) => (
     <div>
@@ -47,7 +48,7 @@ export default function Tenders() {
       <div className="bg-accent-2">
         <div className="wrap py-12 sm:py-16">
           <h1 className="text-display-s">{tx('ছাপার কাজ খুঁজুন', 'Find print jobs')}</h1>
-          <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+          <div className="mt-8 grid grid-cols-2 items-end gap-4 lg:grid-cols-3">
             <div className="col-span-2 lg:col-span-1">
               <label className="label" htmlFor="f-q">{tx('খুঁজুন', 'Search')}</label>
               <div className="relative">
@@ -56,9 +57,10 @@ export default function Tenders() {
               </div>
             </div>
             {select('type', tx('কাজের ধরন', 'Kind of job'), tx('সব ধরন', 'All kinds'), JOB_TYPES.map((j) => [j.id, L(j)]))}
+            {select('company', tx('কোম্পানি', 'Company'), tx('সব কোম্পানি', 'All companies'), COMPANIES.map((c) => [c.id, L(c.name)]))}
             {select('place', tx('ডেলিভারির জায়গা', 'Deliver to'), tx('সব জেলা', 'All districts'), PLACES.map((p) => [p.id, L(p)]))}
             {select('tier', tx('কাজের আকার', 'Job size'), tx('সব আকার', 'All sizes'), TIERS.map((t) => [t.level, L(t.range)]))}
-            {select('sort', tx('আগে দেখান', 'Show first'), null, [['deadline', tx('যেটার সময় কম', 'Closing soonest')], ['budget', tx('যেটার বাজেট বেশি', 'Biggest budget')]])}
+            {select('sort', tx('আগে দেখান', 'Show first'), null, [['deadline', tx('যেটার সময় কম', 'Closing soonest')], ...(role === 'press' || role === 'admin' ? [['budget', tx('যেটার বাজেট বেশি', 'Biggest budget')]] : [])])}
           </div>
         </div>
       </div>

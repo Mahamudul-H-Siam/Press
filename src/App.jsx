@@ -8,6 +8,7 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 import Tenders from './pages/Tenders';
 import TenderDetail from './pages/TenderDetail';
+import Companies from './pages/Companies';
 import Pricing from './pages/Pricing';
 import About from './pages/About';
 import Login from './pages/Login';
@@ -56,6 +57,7 @@ export default function App() {
               <Route path="/" element={<Home />} />
               <Route path="/tenders" element={<Tenders />} />
               <Route path="/tenders/:id" element={<TenderDetail />} />
+              <Route path="/companies" element={<Companies />} />
               <Route path="/pricing" element={<Pricing />} />
               <Route path="/about" element={<About />} />
               <Route path="/login" element={<Login />} />

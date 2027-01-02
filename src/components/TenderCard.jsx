@@ -1,14 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
-import { tierFor } from '../data/seed';
+import { tierFor } from '../data/presses';
 import { UNITS, colorOf, paperOf, placeOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 import { daysLeft } from '../lib/format';
-import { TILT } from './Bits';
+import { Hidden, TILT } from './Bits';
 
 export default function TenderCard({ t, i = 0, lead = false, preview = false, className = '' }) {
-  const { bids, role, myTier } = useStore();
+  const { bids, role, myTier, seesMoney } = useStore();
   const { L, tx, qty, budget, left, bidCount } = useLang();
   const count = preview ? 0 : bids.filter((b) => b.tender === t.id).length;
   const locked = role === 'press' && tierFor(t.max) > myTier;
@@ -31,7 +31,7 @@ export default function TenderCard({ t, i = 0, lead = false, preview = false, cl
       <p className="text-sm">{L(paperOf(t.paper))}</p>
       <p className="text-sm">{L(colorOf(t.colors))}</p>
       <div className="dash mt-4 flex flex-wrap items-baseline justify-between gap-x-3 pt-3">
-        <p className={`font-bold ${lead ? 'text-xl' : 'text-lg'}`}>{t.max ? budget(t) : tx('বাজেট', 'Budget')}</p>
+        <p className={`font-bold ${lead ? 'text-xl' : 'text-lg'}`}>{!preview && !seesMoney(t) ? <Hidden /> : t.max ? budget(t) : tx('বাজেট', 'Budget')}</p>
         <p className="quiet inline-flex items-center gap-1.5 text-sm">{locked && <Lock className="size-4" aria-label={tx('আপনার ধাপে খোলা নেই', 'Not open at your level')} />}{bidCount(count)}</p>
       </div>
     </Box>

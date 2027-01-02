@@ -7,6 +7,7 @@ import { ROLES } from '../data/roles';
 
 const NAV = [
   ['/tenders', 'ছাপার কাজ', 'Print jobs'],
+  ['/companies', 'কোম্পানি', 'Companies'],
   ['/about', 'যেভাবে চলে', 'How it works'],
   ['/pricing', 'প্রেসের ধাপ', 'Press levels'],
 ];
