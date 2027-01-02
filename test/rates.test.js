@@ -19,7 +19,8 @@ test('a visitor gets every open job but no budget and no bid', async () => {
     const { body: one } = await go('GET', `/tenders/${code}`);
     noBudget([one.tender]);
     assert.deepEqual(one.bids, []);
-    assert.ok(one.tender.bidCount > 0 && one.tender.materials.length > 0);
+    assert.equal(one.tender.bidCount > 0, code === 'PR-204'); // দর চলার সময় কয়টা দর এসেছে সেটাও গোপন
+    assert.ok(one.tender.materials.length > 0);
   }
   for (const path of ['/me/work', '/admin/applications']) assert.ok([401, 403].includes((await go('GET', path)).status));
 });
@@ -41,9 +42,9 @@ test('a company sees its own rates and nobody else’s', async () => {
 test('a press sees open budgets, its own bids, and no other press’s price', async () => {
   const go = await s.as('dhansiri');
   const open = (await go('GET', '/tenders?limit=200')).body.tenders;
-  assert.ok(open.every((t) => t.max > 0));
+  assert.ok(open.every((t) => t.max > 0 || t.noBudget));
   const { bids, tender } = (await go('GET', '/tenders/PR-101')).body;
-  assert.equal(tender.bidCount, 4);
+  assert.equal(tender.bidCount, null);
   assert.deepEqual(bids.map((b) => b.press), ['dhansiri']);
   const work = (await go('GET', '/me/work')).body;
   assert.ok(work.bids.every((b) => b.press === 'dhansiri'));
@@ -57,10 +58,12 @@ test('a press still waiting for its check sees no budget', async () => {
   noBudget((await go('GET', '/tenders?limit=200')).body.tenders);
 });
 
-test('the admin sees everything', async () => {
+test('the admin sees everything once bidding has ended', async () => {
   const go = await s.as('admin');
-  const { bids, tender } = (await go('GET', '/tenders/PR-101')).body;
-  assert.ok(tender.max > 0 && bids.length === 4 && MONEY.every((k) => bids[0][k] > 0));
+  const sealed = (await go('GET', '/tenders/PR-101')).body;
+  assert.deepEqual([sealed.tender.bidCount, sealed.bids], [30, []]);
+  const { bids, tender } = (await go('GET', '/tenders/PR-126')).body;
+  assert.ok(tender.max > 0 && bids.length === 30 && MONEY.every((k) => bids[0][k] > 0));
 });
 
 test('pages join up without gaps or repeats', async () => {

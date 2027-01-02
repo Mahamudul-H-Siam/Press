@@ -60,9 +60,9 @@ export async function viewerOf(db, req) {
       where s.token_hash = $1 and s.expires_at > now()`, [hash(token)]);
   return u ? { ...u, pressOk: u.role === 'press' && u.status === 'approved' } : GUEST;
 }
-export const only = (role) => async (req) => {
+export const only = (...roles) => async (req) => {
   if (!req.viewer.role) throw new Oops(401, 'login_needed');
-  if (req.viewer.role !== role) throw new Oops(403, 'not_allowed');
+  if (!roles.includes(req.viewer.role)) throw new Oops(403, 'not_allowed');
 };
 
 // ---- লগইন। টানা দশবার ভুল হলে ওই অ্যাকাউন্ট ১৫ মিনিট বন্ধ থাকে।

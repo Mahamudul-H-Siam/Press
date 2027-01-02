@@ -6,7 +6,7 @@ import { toISO } from '../lib/format';
 
 // কোম্পানির নিজের অ্যাকাউন্টে: কোন মাসে কোন টেন্ডারে কত রেট, আর একই জিনিসের আগের বারের সাথে তুলনা
 export default function RateTable({ tenders }) {
-  const { bids } = useStore();
+  const { bids, bidsOn } = useStore();
   const { tx, L, n, rate, lakh, month } = useLang();
   const now = toISO(new Date()).slice(0, 7);
   const months = [...new Set([now, ...tenders.map((t) => t.deadline.slice(0, 7)).filter((m) => m <= now).sort().reverse()])].slice(0, 6);
@@ -40,7 +40,7 @@ export default function RateTable({ tenders }) {
                 return (
                   <tr key={t.id} className="border-t border-rule align-top">
                     <td className="px-4 py-4"><div className="text-left"><Link to={`/buyer?tab=bids&job=${t.id}`} className="link">{L(t.title)}</Link></div></td>
-                    <td data-l={H.bids} className="px-4 py-4">{n(units.length)}</td>
+                    <td data-l={H.bids} className="px-4 py-4">{n(bidsOn(t))}</td>
                     <td data-l={H.low} className="px-4 py-4">{units.length ? rate(low) : '-'}</td>
                     <td data-l={H.high} className="px-4 py-4">{units.length ? rate(Math.max(...units)) : '-'}</td>
                     <td data-l={H.won} className="px-4 py-4">{won ? <span className="display text-xl">{rate(mine)}</span> : isOpen(t) ? tx('দর চলছে', 'Still open') : tx('দেওয়া হয়নি', 'Not given yet')}</td>

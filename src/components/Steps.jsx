@@ -2,8 +2,8 @@ import { useLang } from '../i18n/Lang';
 
 const STEPS = [
   ['কোম্পানি কাজ দেয়', 'The company posts', 'মাপ, কাগজ, রঙ, পরিমাণ আর ডেলিভারির জায়গা এক ফর্মে।', 'Size, paper, colours, quantity and delivery place in one form.', -2, 'white'],
-  ['প্রেস দর দেয়', 'Presses bid', 'খরচ ভেঙে নিজের দর পাঠায়। অন্য প্রেস সেটা দেখে না।', 'Each press sends a cost breakdown. Other presses never see it.', 1.5, 'white'],
-  ['স্যাম্পল মেলে', 'The sample is checked', 'কাগজের GSM আর রঙ কাজ দেওয়ার আগেই মেলানো হয়।', 'Paper GSM and colour are matched before the job is given.', -1, 'white'],
+  ['প্রেস অনলাইনে দর দেয়', 'Presses bid online', 'খরচ ভেঙে নিজের দর পাঠায়। শেষ দিন পর্যন্ত কোম্পানিও সেটা দেখে না।', 'Each press sends a cost breakdown. Even the company cannot see it until bidding ends.', 1.5, 'white'],
+  ['সেরা কয়েকজন অফিসে আসে', 'The best few come in', 'সেরা ৫ থেকে ৭টা প্রেস কাগজপত্র আর স্যাম্পল নিয়ে আসে। বাকিদের কোথাও যেতে হয় না।', 'The best 5 to 7 presses bring their papers and samples. Nobody else has to travel.', -1, 'white'],
   ['কাজ শুরু', 'Printing starts', 'পুরো টাকার হিসাব দুজনের সামনেই থাকে।', 'Both sides see where all the money goes.', 2.2, 'pink'],
 ];
 

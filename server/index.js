@@ -1,7 +1,7 @@
 // আসল সার্ভার: ডাটাবেজ হালনাগাদ করে, তারপর API আর সাইট দুটোই চালায়।
 import { openDb } from './db/index.js';
 import { migrate } from './db/migrate.js';
-import { addSampleListings, isEmpty, loadSample } from './db/sample.js';
+import { addLaterSamples, isEmpty, loadSample } from './db/sample.js';
 import { buildApp } from './app.js';
 
 const db = await openDb();
@@ -11,7 +11,7 @@ if (ran.length) app.log.info({ ran }, 'database updated');
 // পরীক্ষার সাইটে: ডাটাবেজ খালি থাকলে নমুনা ডেটা বসে। আসল সাইটে SAMPLE_PASSWORD দেবেন না।
 if (process.env.SAMPLE_PASSWORD?.length >= 8) {
   if (await isEmpty(db)) app.log.info(await loadSample(db, process.env.SAMPLE_PASSWORD), 'sample data added');
-  else if (await addSampleListings(db)) app.log.info('sample listings added');
+  else if (await addLaterSamples(db)) app.log.info('online sample added');
 }
 
 const sweep = () => db.query('delete from sessions where expires_at < now()').catch((e) => app.log.warn(e));

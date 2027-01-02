@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import Papers from '../components/Papers';
+import FinalCall from '../components/FinalCall';
 import TenderCard from '../components/TenderCard';
-import { BidStatus, Figures, PageHead, Tabs, TierTag, Wait } from '../components/Bits';
+import { BidStatus, Figures, PageHead, Receipt, Tabs, TierTag, Wait } from '../components/Bits';
 import { FINISHES, JOB_TYPES } from '../data/options';
 import { TIERS, tierFor } from '../data/tiers';
 import { useLang } from '../i18n/Lang';
@@ -63,6 +65,7 @@ function Profile({ me }) {
           </>
         )}
       </div>
+      <div className="lg:col-span-2"><Papers me={me} /></div>
       {!__DEMO__ && <Skills me={me} />}
     </div>
   );
@@ -73,10 +76,15 @@ export default function Supplier() {
   const work = useLoad('work');
   const open = useLoad('open');
   const state = work === 'ready' ? open : work;
-  const { tx, L, n, lakh, rate, days } = useLang();
+  const { tx, L, n, lakh, rate, days, date } = useLang();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') ?? 'match';
-  const mine = bids.filter((b) => b.press === me.id);
+  // যেখানে অফিসে ডেকেছে সেটা সবার আগে, তারপর খোলা কাজ, তারপর নতুনগুলো
+  const jobOf = (b) => tenders.find((t) => t.id === b.tender);
+  const calls = tenders.filter((t) => t.final && t.status === 'open');
+  const rank = (t) => (!t ? 3 : calls.includes(t) ? 0 : isOpen(t) ? 1 : 2);
+  const mine = bids.filter((b) => b.press === me.id).map((b) => [b, jobOf(b)])
+    .sort(([, x], [, y]) => rank(x) - rank(y) || (y?.deadline ?? '').localeCompare(x?.deadline ?? '')).map(([b]) => b);
   const done = new Set(mine.map((b) => b.tender));
   const match = tenders.filter((t) => isOpen(t) && !done.has(t.id) && me.types.includes(t.type) && (t.tier ?? tierFor(t.max)) <= myTier);
 
@@ -89,6 +97,9 @@ export default function Supplier() {
         {me.status !== 'approved' && (
           <p className="rounded-card bg-accent-2 p-5 font-bold">{me.status === 'pending' ? tx('আপনার প্রেসের যাচাই চলছে। শেষ হলেই বাজেট দেখা আর দর দেওয়া যাবে।', 'We are checking your press. You can see budgets and bid as soon as that is done.') : tx('আপনার নিবন্ধন ফেরত এসেছে। প্রোফাইল থেকে আবার আবেদন করতে পারেন।', 'Your registration was sent back. You can apply again from your profile.')}</p>
         )}
+        {calls.map((t) => (
+          <p key={t.id} className="rounded-card bg-accent-2 p-5">{tx(`“${L(t.title)}” কাজে আপনি বাছাই হয়েছেন। কাগজ নিয়ে অফিসে যেতে হবে ${date(t.final.on)}।`, `You made the final list for “${L(t.title)}”. Bring your papers to the office on ${date(t.final.on)}.`)} <Link className="font-bold underline" to={`/tenders/${t.id}`}>{tx('ঠিকানা দেখুন', 'See the address')}</Link></p>
+        ))}
         <Figures items={[
           [tx('আপনার মেশিনে মেলে', 'Jobs that fit your machines'), n(match.length)],
           [tx('দর দিয়েছেন', 'Bids sent'), n(mine.length)],
@@ -102,12 +113,13 @@ export default function Supplier() {
         {tab === 'bids' && (
           <ul className="border-t border-rule">
             {mine.map((b) => {
-              const t = tenders.find((x) => x.id === b.tender);
+              const t = jobOf(b);
               return t && (
                 <li key={b.id} className="grid items-center gap-3 border-b border-rule py-5 sm:grid-cols-[5fr_3fr_auto]">
                   <div><Link to={`/tenders/${t.id}`} className="link text-lg">{L(t.title)}</Link><p className="text-muted">{L(t.buyer)}</p></div>
-                  <div><p className="display text-xl">{lakh(bidUnit(b) * t.qty)}</p><p className="text-sm">{tx(`${rate(bidUnit(b))} করে, ${n(b.days)} দিনে`, `${rate(bidUnit(b))} each, in ${days(b.days)}`)}</p></div>
+                  <div><p className="display text-xl">{lakh(bidUnit(b) * t.qty)}</p><p className="text-sm">{tx(`${rate(bidUnit(b))} করে, ${n(b.days)} দিনে`, `${rate(bidUnit(b))} each, in ${days(b.days)}`)}</p>{b.receipt && <p className="text-sm text-muted"><Receipt b={b} /></p>}</div>
                   <div><BidStatus status={b.status} /></div>
+                  {t.final && t.status === 'open' && <div className="sm:col-span-3"><FinalCall t={t} mine /></div>}
                 </li>
               );
             })}

@@ -10,7 +10,7 @@ import { viewerOf } from './auth.js';
 import { Oops } from './errors.js';
 import account from './routes/account.js';
 import admin from './routes/admin.js';
-import listings from './routes/listings.js';
+import presses from './routes/presses.js';
 import tenders from './routes/tenders.js';
 
 const hostOf = (url) => {
@@ -72,7 +72,7 @@ export async function buildApp(db, { logger = true, limit = 300 } = {}) {
     });
     await api.register(account);
     await api.register(tenders);
-    await api.register(listings);
+    await api.register(presses);
     await api.register(admin);
   });
 

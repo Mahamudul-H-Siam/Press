@@ -35,6 +35,7 @@ test('post, bid, ask, answer, shortlist, award', async () => {
   assert.equal((await other('PUT', `/questions/${q.id}/answer`, { text: 'me' })).status, 404);
   assert.equal((await buyer('PUT', `/questions/${q.id}/answer`, { text: 'You do' })).body.questions[0].a.en, 'You do');
 
+  await s.db.query('update tenders set deadline = bd_today() - 1 where code = $1', [made.body.id]);
   const short = await buyer('PUT', `${at}/shortlist`, { press: 'tinronga', on: true });
   assert.equal(short.body.bids.find((b) => b.press === 'tinronga').status, 'short');
 

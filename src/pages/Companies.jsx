@@ -33,8 +33,8 @@ export default function Companies() {
             <p className="mt-1">{[L(c.does), L(placeOf(c.place))].filter(Boolean).join(', ')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-4">
-            {!inside && role !== 'press' && <p className="flex items-center gap-2 text-sm"><Lock className="size-4 flex-none" aria-hidden="true" />{tx('রেট শুধু এই কোম্পানির অ্যাকাউন্টে দেখা যায়', 'Rates show only inside this company’s account')}</p>}
-            {(__DEMO__ || inside || !role) && <button type="button" className="btn btn-solid" onClick={() => { if (__DEMO__) enterCompany(c.id); go(__DEMO__ || inside ? '/buyer' : '/login'); }}>{inside ? tx('আমার অ্যাকাউন্ট', 'My account') : tx('এই অ্যাকাউন্টে ঢুকুন', 'Enter this account')}</button>}
+            {!inside && !c.managed && role !== 'press' && <p className="flex items-center gap-2 text-sm"><Lock className="size-4 flex-none" aria-hidden="true" />{tx('রেট শুধু এই কোম্পানির অ্যাকাউন্টে দেখা যায়', 'Rates show only inside this company’s account')}</p>}
+            {!c.managed && (__DEMO__ || inside || !role) && <button type="button" className="btn btn-solid" onClick={() => { if (__DEMO__) enterCompany(c.id); go(__DEMO__ || inside ? '/buyer' : '/login'); }}>{inside ? tx('আমার অ্যাকাউন্ট', 'My account') : tx('এই অ্যাকাউন্টে ঢুকুন', 'Enter this account')}</button>}
           </div>
         </div>
         {state === 'ready' ? <CompanyBoard key={c.id} company={c.id} /> : <Wait state={state} retry={() => load(...ask)} />}

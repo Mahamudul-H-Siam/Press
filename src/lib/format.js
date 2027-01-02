@@ -52,6 +52,7 @@ export const makeFormat = (lang) => {
     },
     qty: (v) => (v >= 1e5 ? big(v).join(' ') : en ? n(v) : v >= 1000 ? `${n(v / 1000)} হাজার` : n(v)),
     budget: (t) => {
+      if (t.max == null) return en ? 'Budget not stated' : 'বাজেট লেখা নেই';
       const [a, ua] = big(t.min);
       const [b, ub] = big(t.max);
       const to = en ? 'to' : 'থেকে';
@@ -67,6 +68,7 @@ export const makeFormat = (lang) => {
       return en ? `${d} day${d === 1 ? '' : 's'} left` : `${n(d)} দিন বাকি`;
     },
     days: (d) => (en ? `${d} day${d === 1 ? '' : 's'}` : `${n(d)} দিন`),
-    bidCount: (c) => (en ? (c ? `${c} bid${c === 1 ? '' : 's'}` : 'No bids yet') : c ? `${n(c)}টা দর` : 'এখনো দর নেই'),
+    // null মানে দর নেওয়া চলছে আর এই মানুষের কাছে সংখ্যাটা গোপন
+    bidCount: (c) => (c === null ? (en ? 'Sealed bids' : 'গোপন দর') : en ? (c ? `${c} bid${c === 1 ? '' : 's'}` : 'No bids yet') : c ? `${n(c)}টা দর` : 'এখনো দর নেই'),
   };
 };
