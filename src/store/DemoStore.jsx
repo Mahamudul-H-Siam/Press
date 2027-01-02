@@ -5,7 +5,7 @@ import { MY_PRESS, pressOf } from '../data/presses';
 import { Ctx, isOpen } from './context';
 
 // সার্ভার ছাড়া ডেমো (GitHub Pages): সব অবস্থা এই ব্রাউজারেই থাকে। আসল সাইট চলে ApiStore দিয়ে।
-const KEY = 'press-demo-v3';
+const KEY = 'press-demo-v4';
 const MAX_AGE = 3 * 86400000; // পুরোনো ডেমো ডেটার টেন্ডারের সময় শেষ হয়ে যায়, তাই নতুন করে শুরু হয়
 
 const load = () => {
@@ -71,6 +71,15 @@ export function StoreProvider({ children }) {
           queue: o.queue.map((x) => (x.id === id ? { ...x, status } : x)),
           myTier: id === 'upgrade' && status === 'ok' ? 3 : o.myTier,
         }));
+        return true;
+      },
+      addListing: ({ company, title, detail, ...l }) => {
+        const both = (x) => ({ bn: x.trim(), en: x.trim() });
+        patch((o) => ({ listings: [...o.listings, { ...l, id: Date.now(), company: both(company), title: both(title), detail: both(detail) }].sort((a, b) => a.deadline.localeCompare(b.deadline)) }));
+        return true;
+      },
+      removeListing: (id) => {
+        patch((o) => ({ listings: o.listings.filter((l) => l.id !== id) }));
         return true;
       },
       requestUpgrade: () => {

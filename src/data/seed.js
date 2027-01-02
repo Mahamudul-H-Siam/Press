@@ -1,6 +1,7 @@
 // ডেমোর নমুনা ডেটা। সব কোম্পানি আর প্রেসের নাম কাল্পনিক।
 import { inDays } from '../lib/format.js';
 import { companyOf, history } from './companies.js';
+import { sampleListings } from './listings.js';
 import { pressOf } from './presses.js';
 
 const p = (bn, en) => ({ bn, en });
@@ -75,5 +76,5 @@ const queue = [
 
 export const seed = () => {
   const past = history();
-  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...past.tenders], bids: [...bids, ...past.bids], questions, queue };
+  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...past.tenders], bids: [...bids, ...past.bids], questions, queue, listings: sampleListings() };
 };

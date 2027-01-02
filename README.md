@@ -50,11 +50,15 @@ erDiagram
   companies ||--o{ applications : "waits for check"
   presses ||--o{ applications : "waits for check"
   presses ||--o{ press_machines : owns
+  users ||--o{ listings : adds
 ```
 
 There are also small lists (papers, colours, finishes, districts and so on) filled from `src/data`, and an `audit_log` of who did what.
 
 To change the tables, add a new file such as `002_add_something.sql`. It runs once at the next start. Never edit a file that has already run; the server refuses to start if you do.
+
+## Tenders on Company Websites
+Many companies post tenders on their own website. The `listings` table keeps the company, the job, the last day and the link to the original, and the "Print jobs" page shows them in one list with the jobs posted here. Pressing one opens the company's page, where the bid goes in. An admin adds and removes them by hand under Admin, "Tenders on company sites". They drop off the list after their last day.
 
 ## Who Sees Rates
 | | Budget | Bids |
