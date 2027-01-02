@@ -4,7 +4,7 @@ import CommissionCut from '../components/CommissionCut';
 import { useLang } from '../i18n/Lang';
 
 const ROWS = [
-  [['কাজের খবর', 'Finding the job'], ['চেনাজানা লোকের মাধ্যমে', 'Through people you know'], ['সব কাজ খোলা তালিকায়', 'Every job on an open list']],
+  [['টেন্ডারের খবর', 'Finding the tender'], ['চেনাজানা লোকের মাধ্যমে', 'Through people you know'], ['সব টেন্ডার খোলা তালিকায়', 'Every tender on an open list']],
   [['দর কে দেয়', 'Who bids'], ['দালাল, প্রেসের নাম লুকিয়ে', 'The middleman, hiding the press'], ['প্রেস নিজে', 'The press itself']],
   [['দর দিতে যাওয়া', 'Going to bid'], ['সব প্রেসকে অফিসে হাজির হতে হয়', 'Every press has to be at the office'], ['নিজের প্রেসে বসে অনলাইনে', 'Online, from your own press']],
   [['টেন্ডার ফি', 'Tender fee'], ['প্রতিবার ফি দিয়ে দর দিতে হয়', 'A fee each time you bid'], ['লাগে না', 'None']],
@@ -17,7 +17,7 @@ const ROWS = [
 const AUDIT = [
   [['মেশিন', 'Machines'], ['কত রঙের অফসেট, কোন সাইজের শিট, বাঁধাইয়ের লাইন আছে কি না।', 'How many colours, what sheet size, and whether there is a binding line.']],
   [['কাগজ', 'Paper'], ['প্রথম চালানে GSM মেপে টেন্ডারের সাথে মেলানো।', 'GSM on the first delivery is measured against the tender.']],
-  [['আগের কাজ', 'Past work'], ['একই আকারের কাজ আগে শেষ করার প্রমাণ।', 'Proof of finishing jobs of the same size before.']],
+  [['আগের কাজ', 'Past work'], ['একই আকারের কাজ আগে শেষ করার প্রমাণ।', 'Proof of finishing work of the same size before.']],
   [['নিরাপত্তা', 'Security'], ['চেকবই আর পরীক্ষার কাগজের জন্য অনুমোদন আর নিরাপদ গুদাম।', 'A licence and a secure store for cheque books and exam papers.']],
 ];
 
@@ -29,7 +29,7 @@ export default function About() {
     <>
       <section className="wrap grid items-end gap-8 pt-16 sm:pt-24 lg:grid-cols-[7fr_5fr] lg:gap-16">
         <h1>{tx('প্রেস আর কোম্পানি এক টেবিলে', 'Press and company at one table')}</h1>
-        <p className="lead">{tx('বড় কোম্পানির ছাপার কাজ এখন প্রেসে আসে দালালের হাত ঘুরে। কোম্পানি বেশি দেয়, প্রেস কম পায়।', 'Today big print jobs reach a press through a middleman. The company pays more and the press earns less.')}</p>
+        <p className="lead">{tx('বড় কোম্পানির ছাপার কাজ এখন প্রেসে আসে দালালের হাত ঘুরে। কোম্পানি বেশি দেয়, প্রেস কম পায়।', 'Today big print orders reach a press through a middleman. The company pays more and the press earns less.')}</p>
       </section>
       <section className="wrap gap-section-s">
         <table className="stack w-full text-left text-lg">
@@ -45,7 +45,7 @@ export default function About() {
         <div className="wrap gap-section-s grid gap-10 lg:grid-cols-[4fr_8fr] lg:gap-16">
           <div>
             <h2>{tx('প্রেস যাচাইয়ে যা দেখা হয়', 'What we check at a press')}</h2>
-            <Link to="/tenders" className="btn btn-light mt-8">{tx('ছাপার কাজ দেখুন', 'See print jobs')}</Link>
+            <Link to="/tenders" className="btn btn-light mt-8">{tx('টেন্ডার দেখুন', 'See tenders')}</Link>
           </div>
           <dl>
             {AUDIT.map(([h, p]) => <div key={h[1]} className="grid gap-2 border-t-2 border-ink-2 py-6 first:border-0 first:pt-0 sm:grid-cols-[3fr_5fr] sm:items-baseline"><dt className="display text-title text-accent-2">{tx(...h)}</dt><dd className="text-lg">{tx(...p)}</dd></div>)}

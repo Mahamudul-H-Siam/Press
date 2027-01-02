@@ -110,7 +110,7 @@ export function StoreProvider({ children }) {
       requestUpgrade: () => {
         patch((o) => ({
           queue: [
-            { id: 'upgrade', name: self.name, kind: { bn: 'প্রিমিয়াম ধাপের আবেদন', en: 'Premium level request' }, license: { bn: 'নমুনা-২২৮', en: 'SAMPLE-228' }, doc: { bn: 'মেশিনের তালিকা ও আগের কাজ', en: 'Machine list and past jobs' }, place: self.place, status: 'wait' },
+            { id: 'upgrade', name: self.name, kind: { bn: 'প্রিমিয়াম ধাপের আবেদন', en: 'Premium level request' }, license: { bn: 'নমুনা-২২৮', en: 'SAMPLE-228' }, doc: { bn: 'মেশিনের তালিকা ও আগের কাজ', en: 'Machine list and past work' }, place: self.place, status: 'wait' },
             ...o.queue.filter((x) => x.id !== 'upgrade'),
           ],
         }));

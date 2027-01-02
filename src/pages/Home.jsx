@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import StickerPile from '../components/StickerPile';
 import TenderCard from '../components/TenderCard';
 import CommissionCut from '../components/CommissionCut';
-import { CompanyTabs, TenderRows } from '../components/CompanyBoard';
+import { CompanyTabs, SubjectRows } from '../components/CompanyBoard';
 import TierStairs from '../components/TierStairs';
 import Steps from '../components/Steps';
 import { JOB_TYPES } from '../data/options';
@@ -30,16 +30,16 @@ export default function Home() {
   const [company, setCompany] = useState(companies[0]?.id ?? '');
   const ready = useLoad('open') === 'ready';
   useLoad('company', company);
-  const own = tenders.filter((t) => t.buyerId === company);
+  const own = tenders.filter((t) => t.buyerId === company).sort((a, b) => isOpen(b) - isOpen(a));
 
   return (
     <>
       <section className="wrap grid items-center gap-10 py-12 sm:py-16 lg:min-h-[calc(100svh-76px)] lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] lg:gap-16 lg:py-10">
         <div>
-          <h1>{tx('দালাল বাদ।', 'No middleman.')}<br />{tx('কাজ সরাসরি প্রেসে।', 'Print jobs, direct.')}</h1>
+          <h1>{tx('দালাল বাদ।', 'No middleman.')}<br />{tx('কাজ সরাসরি প্রেসে।', 'Tenders, direct.')}</h1>
           <p className="lead mt-6">{tx('কোম্পানি ছাপার টেন্ডার দেয়, আপনার প্রেস নিজে দর দিয়ে কাজ ধরে।', 'Companies post their print tenders here, and your press bids on them itself.')}</p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <Link to="/tenders" className="btn btn-main">{tx('ছাপার কাজ দেখুন', 'See print jobs')}</Link>
+            <Link to="/tenders" className="btn btn-main">{tx('টেন্ডার দেখুন', 'See tenders')}</Link>
             <Link to="/buyer/post-tender" className="btn">{tx('টেন্ডার দিন', 'Post a tender')}</Link>
           </div>
         </div>
@@ -49,7 +49,7 @@ export default function Home() {
       <section className="wrap pt-8 pb-[var(--section-gap-s)]">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2>{tx('এখন দর চলছে', 'Open for bids now')}</h2>
-          <Link to="/tenders" className="link">{tx('সব কাজ দেখুন', 'See every job')}</Link>
+          <Link to="/tenders" className="link">{tx('সব টেন্ডার দেখুন', 'See all tenders')}</Link>
         </div>
         <div className="mt-8 flex flex-wrap gap-2 max-sm:-mx-4 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-4 max-sm:pb-2">
           <button type="button" className="chip flex-none" aria-pressed={type === 'all'} onClick={() => setType('all')}>{tx('সব', 'All')}</button>
@@ -60,7 +60,7 @@ export default function Home() {
         <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {shown.map((t, i) => <TenderCard key={t.id} t={t} i={i} lead={i === 0} className={i === 0 ? 'sm:col-span-2 xl:row-span-2' : ''} />)}
         </div>
-        {ready && !shown.length && <p className="rounded-card bg-paper-2 p-8">{tx('এই ধরনের খোলা কাজ এখন নেই।', 'No open jobs of this kind right now.')}</p>}
+        {ready && !shown.length && <p className="rounded-card bg-paper-2 p-8">{tx('এই ক্যাটাগরিতে খোলা টেন্ডার এখন নেই।', 'No open tenders in this category right now.')}</p>}
       </section>
 
       <CommissionCut />
@@ -69,11 +69,11 @@ export default function Home() {
       {companyOf(company) && <section className="bg-ink text-paper">
         <div className="wrap gap-section-s">
           <h2>{tx('কোন কোম্পানির কী কী লাগে', 'What each company needs')}</h2>
-          <p className="lead mt-4">{tx('কোম্পানির নামে চাপ দিন। তার টেন্ডার আর প্রতিটার ম্যাটেরিয়াল দেখা যাবে।', 'Pick a company to see its tenders and the materials for each one.')}</p>
+          <p className="lead mt-4">{tx('কোম্পানির নামে চাপ দিন। তার টেন্ডারগুলো দেখা যাবে, আর টেন্ডারে চাপ দিলে ম্যাটেরিয়ালসহ সব বিস্তারিত।', 'Pick a company to see its tenders, then open one for its materials and details.')}</p>
           <CompanyTabs value={company} onChange={setCompany} className="mt-8" />
           <div className="mt-8 rounded-card bg-paper p-4 text-ink sm:p-8">
             <h3>{L(companyOf(company).name)}</h3>
-            <div className="mt-5"><TenderRows tenders={own.slice(0, 4)} /></div>
+            <div className="mt-5"><SubjectRows tenders={own.slice(0, 4)} /></div>
             <Link to={`/companies?c=${company}`} className="btn btn-solid mt-6">{tx(`${n(own.length)}টা টেন্ডারই দেখুন`, `See all ${own.length} tenders`)}</Link>
           </div>
         </div>

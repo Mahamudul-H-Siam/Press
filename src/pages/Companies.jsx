@@ -21,7 +21,7 @@ export default function Companies() {
       <div className="bg-accent-2">
         <div className="wrap py-10 sm:py-12">
           <h1>{tx('কোম্পানি ধরে দেখুন', 'Browse by company')}</h1>
-          <p className="mt-2 max-w-[60ch] text-lg">{tx('একটা কোম্পানি চাপুন। তার সব টেন্ডার আর কোনটায় কী ম্যাটেরিয়াল লাগবে, সব এখানে।', 'Press a company to see all its tenders and the materials each one needs.')}</p>
+          <p className="mt-2 max-w-[60ch] text-lg">{tx('একটা কোম্পানি চাপুন, তারপর ক্যাটাগরি বাছুন। টেন্ডারের নামে চাপ দিলে ভেতরে সব বিস্তারিত।', 'Press a company, then pick a category. Open a tender to see everything about it.')}</p>
           <CompanyTabs value={c?.id} onChange={(id) => setParams({ c: id }, { replace: true })} className="mt-7" />
         </div>
       </div>
@@ -37,7 +37,7 @@ export default function Companies() {
             {!c.managed && (__DEMO__ || inside || !role) && <button type="button" className="btn btn-solid" onClick={() => { if (__DEMO__) enterCompany(c.id); go(__DEMO__ || inside ? '/buyer' : '/login'); }}>{inside ? tx('আমার অ্যাকাউন্ট', 'My account') : tx('এই অ্যাকাউন্টে ঢুকুন', 'Enter this account')}</button>}
           </div>
         </div>
-        {state === 'ready' ? <CompanyBoard key={c.id} company={c.id} /> : <Wait state={state} retry={() => load(...ask)} />}
+        {state === 'ready' ? <CompanyBoard key={c.id} company={c.id} totals /> : <Wait state={state} retry={() => load(...ask)} />}
       </div>
       )}
     </div>

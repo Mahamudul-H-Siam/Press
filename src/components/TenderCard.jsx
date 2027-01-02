@@ -20,7 +20,7 @@ export default function TenderCard({ t, i = 0, lead = false, preview = false, cl
   return (
     <Box to={preview ? undefined : `/tenders/${t.id}`} style={{ '--tilt': `${preview ? 0 : TILT[i % TILT.length]}deg` }}
       className={`fill fill-${fill} tilt cq relative flex min-h-[320px] flex-col p-5 ${lead ? 'sm:p-8' : ''} ${preview ? '' : 'lift'} ${className}`}>
-      <h3 className={lead ? 'text-2xl' : 'text-xl'}>{L(t.title) || tx('কাজের নাম', 'Job name')}</h3>
+      <h3 className={lead ? 'text-2xl' : 'text-xl'}>{L(t.title) || tx('টেন্ডারের নাম', 'Tender name')}</h3>
       <span className={`tag absolute -top-5 right-4 rotate-2 border-4 border-white ${urgent && fill !== 'lime' ? 'bg-accent-2 text-ink' : 'bg-ink text-paper'}`}>
         {t.status === 'awarded' ? tx('দেওয়া হয়েছে', 'Awarded') : t.called ? tx('বাছাই চলছে', 'Picking') : t.deadline ? left(t.deadline) : tx('শেষ দিন', 'Deadline')}
       </span>

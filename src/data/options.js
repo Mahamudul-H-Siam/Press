@@ -1,17 +1,17 @@
 // ফর্ম, ফিল্টার আর মেলানোর তালিকা। টেন্ডারে শুধু id থাকে, তাই ভাষা বদলালেও মিল ঠিক থাকে।
 const o = (id, bn, en) => ({ id, bn, en });
 
-// fill: এই ধরনের কাজের স্টিকারের রঙ
+// fill: এই ধরনের কাজের স্টিকারের রঙ। subject: কোম্পানির ইনবক্সে টেন্ডারের সাবজেক্ট
 export const JOB_TYPES = [
-  { ...o('carton', 'প্যাকেট ও কার্টন', 'Boxes and cartons'), fill: 'white' },
-  { ...o('book', 'বই ও খাতা', 'Books and notebooks'), fill: 'ink' },
-  { ...o('calendar', 'ক্যালেন্ডার ও ডায়েরি', 'Calendars and diaries'), fill: 'lime' },
-  { ...o('leaflet', 'লিফলেট ও ব্রোশিওর', 'Leaflets and brochures'), fill: 'pink' },
-  { ...o('cheque', 'চেকবই ও সিকিউরিটি', 'Cheques and security'), fill: 'pink' },
-  { ...o('label', 'লেবেল ও ট্যাগ', 'Labels and tags'), fill: 'lime' },
-  { ...o('stationery', 'প্যাড ও অফিস স্টেশনারি', 'Pads and stationery'), fill: 'white' },
-  { ...o('banner', 'ব্যানার ও সাইনেজ', 'Banners and signs'), fill: 'ink' },
-  { ...o('bag', 'শপিং ব্যাগ', 'Shopping bags'), fill: 'lime' },
+  { ...o('carton', 'প্যাকেট ও কার্টন', 'Boxes and cartons'), fill: 'white', subject: o('', 'প্যাকেট ও কার্টন টেন্ডার', 'Box and carton tender') },
+  { ...o('book', 'বই ও খাতা', 'Books and notebooks'), fill: 'ink', subject: o('', 'বই ও খাতার টেন্ডার', 'Book tender') },
+  { ...o('calendar', 'ক্যালেন্ডার ও ডায়েরি', 'Calendars and diaries'), fill: 'lime', subject: o('', 'ক্যালেন্ডার টেন্ডার', 'Calendar tender') },
+  { ...o('leaflet', 'লিফলেট ও ব্রোশিওর', 'Leaflets and brochures'), fill: 'pink', subject: o('', 'লিফলেট টেন্ডার', 'Leaflet tender') },
+  { ...o('cheque', 'চেকবই ও সিকিউরিটি', 'Cheques and security'), fill: 'pink', subject: o('', 'চেকবই টেন্ডার', 'Cheque book tender') },
+  { ...o('label', 'লেবেল ও ট্যাগ', 'Labels and tags'), fill: 'lime', subject: o('', 'লেবেল ও ট্যাগ টেন্ডার', 'Label and tag tender') },
+  { ...o('stationery', 'প্যাড ও অফিস স্টেশনারি', 'Pads and stationery'), fill: 'white', subject: o('', 'প্যাড ও স্টেশনারি টেন্ডার', 'Pad and stationery tender') },
+  { ...o('banner', 'ব্যানার ও সাইনেজ', 'Banners and signs'), fill: 'ink', subject: o('', 'ব্যানার টেন্ডার', 'Banner tender') },
+  { ...o('bag', 'শপিং ব্যাগ', 'Shopping bags'), fill: 'lime', subject: o('', 'ব্যাগ টেন্ডার', 'Bag tender') },
 ];
 
 export const PLACES = [
@@ -52,7 +52,7 @@ export const DOCS = [
   { ...o('trade', 'ট্রেড লাইসেন্স', 'Trade licence'), hint: o('', 'লাইসেন্স নম্বর', 'Licence number') }, { ...o('tin', 'টিআইএন সনদ', 'TIN certificate'), hint: o('', 'টিআইএন নম্বর', 'TIN number') },
   { ...o('bin', 'ভ্যাট নিবন্ধন (বিআইএন)', 'VAT registration (BIN)'), hint: o('', 'বিআইএন নম্বর', 'BIN number') }, { ...o('fire', 'ফায়ার সার্ভিসের লাইসেন্স', 'Fire service licence'), hint: o('', 'লাইসেন্স নম্বর', 'Licence number') },
   { ...o('environment', 'পরিবেশ ছাড়পত্র', 'Environment clearance'), hint: o('', 'ছাড়পত্র নম্বর', 'Clearance number') }, { ...o('solvency', 'ব্যাংক সচ্ছলতার সনদ', 'Bank solvency certificate'), hint: o('', 'কোন ব্যাংক', 'Which bank') },
-  { ...o('work', 'আগের কাজের প্রমাণ', 'Proof of past work'), hint: o('', 'কী কাজ, কার জন্য, কোন বছর, কত পিস', 'What job, for whom, which year, how many') },
+  { ...o('work', 'আগের কাজের প্রমাণ', 'Proof of past work'), hint: o('', 'কী কাজ, কার জন্য, কোন বছর, কত পিস', 'What work, for whom, which year, how many') },
 ];
 
 // per: "এক পিস" বা "one piece"

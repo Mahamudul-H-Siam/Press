@@ -9,8 +9,8 @@ export default function TierStairs() {
   return (
     <section className="wrap gap-section">
       <div className="max-w-[900px]">
-        <h2>{tx('বড় কাজ শুধু যাচাই করা প্রেসের জন্য', 'Big jobs go to checked presses only')}</h2>
-        <p className="lead mt-4">{tx('কাজের বাজেট দেখে ধাপ ঠিক হয়। উপরের ধাপ থেকে নিচের সব কাজেও দর দেওয়া যায়।', 'The job budget sets the level. A higher level can also bid on everything below it.')}</p>
+        <h2>{tx('বড় টেন্ডার শুধু যাচাই করা প্রেসের জন্য', 'Big tenders go to checked presses only')}</h2>
+        <p className="lead mt-4">{tx('টেন্ডারের বাজেট দেখে ধাপ ঠিক হয়। উপরের ধাপ থেকে নিচের সব টেন্ডারেও দর দেওয়া যায়।', 'The tender budget sets the level. A higher level can also bid on everything below it.')}</p>
       </div>
       <ul className="mt-12 grid gap-6 md:grid-cols-3 md:items-end lg:gap-8">
         {TIERS.map((t, i) => (

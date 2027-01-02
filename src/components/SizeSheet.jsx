@@ -20,7 +20,7 @@ export default function SizeSheet({ size, className = '' }) {
         <rect x="0" y={H - h * k} width={w * k} height={h * k} fill="currentColor" rx="2" />
         <rect x={(w + gap) * k} y={H - A4[1] * k} width={A4[0] * k} height={A4[1] * k} fill="none" stroke="currentColor" strokeWidth="2" strokeDasharray="6 5" />
       </svg>
-      <figcaption className="mt-3 text-sm">{tx('একই স্কেলে: এই কাজ, পাশে একটা A4 কাগজ', 'To scale: this job beside one A4 sheet')}</figcaption>
+      <figcaption className="mt-3 text-sm">{tx('একই স্কেলে: এই জিনিস, পাশে একটা A4 কাগজ', 'To scale: this item beside one A4 sheet')}</figcaption>
     </figure>
   );
 }
