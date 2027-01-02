@@ -44,6 +44,7 @@ erDiagram
   tenders ||--o{ tender_materials : needs
   tenders ||--o{ tender_finishes : needs
   tenders ||--o{ tender_pictures : shows
+  tenders ||--o{ tender_parts : "calendar sheets"
   tenders ||--o{ bids : receives
   presses ||--o{ bids : sends
   tenders ||--o{ questions : about
@@ -66,6 +67,15 @@ To change the tables, add a new file such as `002_add_something.sql`. It runs on
 
 ## Company Inbox
 A company's tenders are listed like email: a category menu on one side, and only the subject (such as "Calendar tender"), the name and the date on the other. No rate shows in the list. Opening a tender shows each press, its rate, the total, the days and all details. Categories and their subjects are in `src/data/options.js`.
+
+## Calendar Tenders
+A calendar tender says whether it is a wall calendar, a desk calendar or a diary. For wall and desk calendars the company gives each part on its own, and a tender without these details is refused:
+
+- Date sheets: how many (3, 6, 7, 12 or any number), paper and colours
+- Top sheet, if there is one: its own paper and colours, such as one colour over four-colour sheets
+- Board: thickness and size
+
+The sheets are in `tender_parts` and the board is on the tender. `tenders.leaves`, `paper_id` and `colour_id` are filled from the parts, and the materials are counted part by part. Kinds, parts and board sizes are in `src/data/options.js`.
 
 ## Who Sees Rates
 | | Budget | Bids |

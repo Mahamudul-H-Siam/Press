@@ -7,7 +7,7 @@ import { inDays, toISO } from '../lib/format';
 import { Ctx, bidUnit, isOpen } from './context';
 
 // সার্ভার ছাড়া ডেমো (GitHub Pages): সব অবস্থা এই ব্রাউজারেই থাকে। আসল সাইট চলে ApiStore দিয়ে।
-const KEY = 'press-demo-v6';
+const KEY = 'press-demo-v7';
 const MAX_AGE = 3 * 86400000; // পুরোনো ডেমো ডেটার টেন্ডারের সময় শেষ হয়ে যায়, তাই নতুন করে শুরু হয়
 
 const load = () => {

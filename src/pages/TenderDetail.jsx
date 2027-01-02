@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowUpRight, Lock } from 'lucide-react';
 import toast from 'react-hot-toast';
+import CalendarParts from '../components/CalendarParts';
 import Decide from '../components/Decide';
 import FinalCall from '../components/FinalCall';
 import FitCheck from '../components/FitCheck';
@@ -10,7 +11,7 @@ import TenderPictures from '../components/Pictures';
 import SizeSheet from '../components/SizeSheet';
 import { BidStatus, Hidden, Receipt, TierTag, Verified, Wait } from '../components/Bits';
 import { TIERS, tierFor } from '../data/tiers';
-import { UNITS, colorOf, finishOf, paperOf, placeOf, proofOf, typeOf } from '../data/options';
+import { UNITS, colorOf, finishOf, kindOf, paperOf, placeOf, proofOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { bidUnit, isOpen, useLoad, useStore } from '../store/Store';
 import { num } from '../lib/format';
@@ -147,8 +148,11 @@ export default function TenderDetail() {
   const owner = runs(t);
   const back = from ?? (owner ? (role === 'admin' ? '/admin?tab=outside' : '/buyer') : '/tenders');
   const winner = owner && bids.find((b) => b.status === 'won');
+  const parted = t.parts?.length > 0;
   const specs = [
-    [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], [tx('মাপ', 'Size'), L(t.size)], [tx('কাগজ', 'Paper'), L(paperOf(t.paper))], [tx('রঙ', 'Colours'), L(colorOf(t.colors))],
+    [tx('পরিমাণ', 'Quantity'), `${n(t.qty)} ${L(UNITS[t.unit])}`], ...(t.kind ? [[tx('ধরন', 'Kind'), L(kindOf(t.kind))]] : []), [tx('মাপ', 'Size'), L(t.size)],
+    ...(t.leaves ? [[tx('প্রতিটায় মোট পাতা', 'Sheets in each'), n(t.leaves)]] : []),
+    ...(parted ? [] : [[tx('কাগজ', 'Paper'), L(paperOf(t.paper))], [tx('রঙ', 'Colours'), L(colorOf(t.colors))]]),
     [tx('ফিনিশিং', 'Finishing'), list(t.finishes.map(finishOf)) || tx('লাগবে না', 'None')], [tx('আগে দেখাতে হবে', 'Show first'), L(proofOf(t.proof))], [tx('ডেলিভারি', 'Deliver to'), L(placeOf(t.place))],
   ];
 
@@ -191,6 +195,12 @@ export default function TenderDetail() {
 
       <div className="wrap grid gap-12 py-12 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
         <div className="order-2 space-y-12 lg:order-1">
+          {parted && (
+            <section>
+              <h2>{tx('ক্যালেন্ডারে কী কী থাকবে', 'What the calendar is made of')}</h2>
+              <CalendarParts t={t} className="mt-5" />
+            </section>
+          )}
           <section>
             <h2>{tx('যা যা ম্যাটেরিয়াল লাগবে', 'Materials needed')}</h2>
             <MaterialList t={t} className="mt-5" />

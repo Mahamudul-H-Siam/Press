@@ -1,7 +1,7 @@
 // ডেমোর নমুনা ডেটা। সব কোম্পানি আর প্রেসের নাম কাল্পনিক।
 import { inDays } from '../lib/format.js';
-import { companyOf, history } from './companies.js';
-import { closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from './online.js';
+import { companyOf, history, sampleDesk } from './companies.js';
+import { calendarTenders, closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from './online.js';
 import { pressOf } from './presses.js';
 
 const p = (bn, en) => ({ bn, en });
@@ -24,7 +24,7 @@ const tenders = [
   t('PR-106', 'leaflet', p('নতুন প্যাকেজের লিফলেট', 'New package leaflets'), 'duralap', 'chattogram', 400000, 'piece', 'A5', 'art150', '4/4', ['gloss'], 'digital', 1200000, 1500000, 3,
     p('৫০০ পিসের বান্ডিল করে সারা দেশের ডিপোতে পাঠাতে হবে।', 'Bundle in 500s and send to depots across the country.')),
   t('PR-107', 'calendar', p('ডেস্ক ক্যালেন্ডার', 'Desk calendars'), 'sobujpata', 'sylhet', 25000, 'piece', p('৯ × ৬.৫ ইঞ্চি', '9 × 6.5 inch'), 'card250', '4/4', ['wireo', 'matt'], 'print', 1800000, 2200000, 9,
-    p('নিচে ২ মিমি বোর্ডের স্ট্যান্ড। পাঁচটা শহরে আলাদা করে পাঠাতে হবে।', 'Stand made of 2 mm board. Ship separately to five cities.'), { leaves: 7 }),
+    p('নিচে ২ মিমি বোর্ডের স্ট্যান্ড। পাঁচটা শহরে আলাদা করে পাঠাতে হবে।', 'Stand made of 2 mm board. Ship separately to five cities.'), sampleDesk()),
   t('PR-108', 'stationery', p('প্রেসক্রিপশন প্যাড', 'Prescription pads'), 'sebaloy', 'khulna', 4000, 'pad', p('A5, ১০০ পাতা', 'A5, 100 sheets'), 'offset80', '2/0', ['pad'], 'digital', 300000, 400000, 12,
     p('তিরিশজন ডাক্তারের আলাদা নাম। প্রতি তিন মাসে আবার একই কাজ আসবে।', 'Thirty doctors, each with their own name. The same order repeats every three months.'), { verified: false, leaves: 100, same: true }),
   t('PR-109', 'bag', p('মেলার শপিং ব্যাগ', 'Fair shopping bags'), 'meghmala', 'dhaka', 30000, 'piece', p('১২ × ১৬ × ৪ ইঞ্চি', '12 × 16 × 4 inch'), 'kraft170', '2/0', ['paste', 'handle'], 'dummy', 650000, 800000, 16,
@@ -78,5 +78,5 @@ const queue = [
 export const seed = ({ online = true } = {}) => {
   const past = history();
   const all = [...bids, ...(online ? [...onlineBids(), ...closedBids()] : []), ...past.bids];
-  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...(online ? [closedTender(), ...onlineTenders()] : []), ...past.tenders], bids: all.map((x, i) => ({ ...x, receipt: (((i + 1) * 2654435761) >>> 0).toString(16).toUpperCase().padStart(8, '0') })), questions, queue, added: [], papers: samplePapers() };
+  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...(online ? [closedTender(), ...onlineTenders(), ...calendarTenders()] : []), ...past.tenders], bids: all.map((x, i) => ({ ...x, receipt: (((i + 1) * 2654435761) >>> 0).toString(16).toUpperCase().padStart(8, '0') })), questions, queue, added: [], papers: samplePapers() };
 };
