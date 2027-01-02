@@ -11,29 +11,91 @@ tenders or third-party middlemen.
 ## Goal
 Help printing companies find tenders and bid for work directly.
 
-## Current Status
-Front-end demo in English and Bangla. It always opens in English, and a header button switches to Bangla. Sample data is kept in the browser. All company and press names are fictional.
-- Printing job list, job ticket, sealed bids with a cost breakdown, questions and answers
-- Nine sample companies with 33 to 38 tenders each. The Companies page shows every tender of a company and the materials it needs (paper, plates, film, die and so on)
-- Rates and budgets are hidden from visitors. A company sees its own in its account, month by month, compared with the last time it ordered the same item
-- Three press tiers by job budget: up to 10 lakh, 10 to 50 lakh, above 50 lakh taka
-- Company, press and admin dashboards that share the same data, so a posted job can be bid on and awarded
-- Machine fit check is rule based (not connected to a real AI yet)
+## Two Versions
+The same pages run in two ways:
 
-The rates are only hidden on the page. All sample data ships with the site, so real rates must wait for a real login and backend.
+| | Full site | Demo |
+|---|---|---|
+| Data | PostgreSQL database, through the API in `server/` | Sample data kept in the browser |
+| Accounts | Register and log in with a password | Pick a sample account, no password |
+| Rates | The server sends them only to people allowed to see them | Only hidden on the page |
+| Where | Your computer, or any Node.js host with PostgreSQL | GitHub Pages |
+
+The site opens in English and a header button switches to Bangla. All sample company and press names are fictional.
+
+## Run Locally
+```bash
+npm install
+npm run dev
+```
+This starts the database, the API and the site together, with nothing else to install. The local database is [PGlite](https://pglite.dev), which is PostgreSQL running inside Node, and it lives in the `.data` folder. The first start fills it with sample data.
+
+Log in with password `press-sample` as `meghmala@example.com` (company), `tinronga@example.com` (press) or `admin@example.com`. To start over, run `npm run dev -- --reset`. The old demo runs with `npm run dev:demo`.
+
+## Database
+The tables are in `server/db/migrations/001_init.sql`.
+
+```mermaid
+erDiagram
+  companies ||--o{ users : has
+  presses ||--o{ users : has
+  users ||--o{ sessions : "logs in"
+  companies ||--o{ tenders : posts
+  tenders ||--o{ tender_materials : needs
+  tenders ||--o{ tender_finishes : needs
+  tenders ||--o{ bids : receives
+  presses ||--o{ bids : sends
+  tenders ||--o{ questions : about
+  presses ||--o{ questions : asks
+  companies ||--o{ applications : "waits for check"
+  presses ||--o{ applications : "waits for check"
+  presses ||--o{ press_machines : owns
+```
+
+There are also small lists (papers, colours, finishes, districts and so on) filled from `src/data`, and an `audit_log` of who did what.
+
+To change the tables, add a new file such as `002_add_something.sql`. It runs once at the next start. Never edit a file that has already run; the server refuses to start if you do.
+
+## Who Sees Rates
+| | Budget | Bids |
+|---|---|---|
+| Visitor | no | only how many |
+| Company | its own tenders | its own tenders |
+| Press, after its check | open jobs, and jobs it bid on | only its own |
+| Press waiting for its check | no | only how many |
+| Admin | all | all |
+
+These rules are in `server/queries.js` and tested in `test/rates.test.js`.
+
+## Put It Online
+It needs a Node.js host and a PostgreSQL database. Settings are environment variables, listed in `.env.example`. Never commit real ones.
+
+```bash
+npm ci
+npm run build
+npm start                              # updates the tables, then serves the site and the API
+npm run db:admin -- you@example.com    # makes the first admin and prints its password once
+```
+There is also a `Dockerfile`. The health check address is `/api/health`. Turn on daily backups at the database host before using real data.
+
+## Tests
+```bash
+npm test
+```
+They use PGlite. Set `TEST_DATABASE_URL` to run the same tests on a PostgreSQL server, as GitHub does on every pull request.
 
 ## Changing Company Names
-Every company name, its products and its tender count are in `src/data/companies.js`. Change a name there and it changes across the site.
+Sample company names, products and tender counts are in `src/data/companies.js`. Change a name there and it changes in the demo, and in the local database after `npm run dev -- --reset`.
 
 ## How Materials Are Counted
-`src/lib/materials.js` works from the size, quantity, paper, colours and finishing of a tender. It assumes 28 x 40 inch sheets and 5% waste, so treat the numbers as estimates.
+`src/lib/materials.js` works from the size, quantity, paper, colours and finishing of a tender. It assumes 28 x 40 inch sheets and 5% waste, so treat the numbers as estimates. In the full site the result is saved with the tender when it is posted.
 
 ## Two Languages
 The site opens in English every time. The header button switches to Bangla for that visit only. A link ending in `?lang=bn` opens in Bangla.
 Page text is written in pairs with `tx('বাংলা', 'English')`, and sample data holds `{ bn, en }`. See `src/i18n/Lang.jsx`.
 
 ## Tech Stack
-React, Vite, Tailwind CSS, React Router
+PostgreSQL, Node.js, Fastify, React, Vite, Tailwind CSS, React Router
 
 ## Folders
 ```
@@ -43,20 +105,20 @@ src/
   data/        sample companies, jobs, presses, bids and the form options
   i18n/        the English and Bangla switch
   lib/         numbers, dates, money, sizes and the materials estimate
-  store/       demo state kept in the browser
+  store/       ApiStore talks to the server, DemoStore keeps the demo in the browser
   tokens.css   colours, fonts and sizes
+server/
+  db/          connection, table changes (migrations) and sample data
+  routes/      the API: accounts, tenders, admin
+  queries.js   everything that is read, and who may see rates
+  auth.js      passwords, sessions and log in
+test/          tests for rates, tenders and accounts
 public/        icon and the picture shown when a link is shared
-.github/       builds and publishes the site
+.github/       runs the tests, and publishes the demo
 ```
 
-## Run Locally
-```bash
-npm install
-npm run dev
-```
-
-## Publishing
-Every push to `main` builds the site and puts it on the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/site.yml`).
+## Publishing the Demo
+Every push to `main` builds the demo and puts it on the `gh-pages` branch, which GitHub Pages serves (`.github/workflows/site.yml`).
 
 ## Planned
-Backend, database, real login and a real AI assistant
+Reset a forgotten password by SMS or email, payment for press levels, document upload for checks, and a real AI assistant

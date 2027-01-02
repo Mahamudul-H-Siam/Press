@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
-import { TIERS } from '../data/presses';
+import { TIERS } from '../data/tiers';
 import { useLang } from '../i18n/Lang';
 
 export default function Pricing() {

@@ -1,0 +1,114 @@
+// সাইট যা যা পড়ে, সব এখান দিয়ে যায়। কে কোন রেট দেখবে সেই নিয়মও শুধু এখানেই,
+// তাই যার দেখার কথা না তার কাছে সংখ্যাটা পাঠানোই হয় না।
+const two = (bn, en) => `json_build_object('bn', ${bn}, 'en', ${en})`;
+const OPEN = `(t.status = 'open' and t.deadline >= bd_today())`;
+
+// $1 ভূমিকা, $2 কোম্পানি, $3 যাচাই হওয়া প্রেস। এই তিনটা সব কোয়েরির প্রথমে থাকে।
+const who = (v) => [v.role, v.companyId, v.pressOk ? v.pressId : null];
+// বাজেট দেখে: অ্যাডমিন, কাজটা যার, আর যাচাই হওয়া প্রেস (খোলা কাজে বা যেখানে সে দর দিয়েছে)
+const SEES_BUDGET = `($1::text = 'admin' or t.company_id = $2::uuid or ($3::uuid is not null and (${OPEN} or exists (select 1 from bids m where m.tender_id = t.id and m.press_id = $3::uuid))))`;
+// একটা দর দেখে: অ্যাডমিন, কাজটা যার, আর যে প্রেস দরটা দিয়েছে
+const SEES_BID = `($1::text = 'admin' or t.company_id = $2::uuid or b.press_id = $3::uuid)`;
+
+const TENDER = `
+  select t.id::text as row, t.code as id, t.job_type_id as type, ${two('t.title_bn', 't.title_en')} as title,
+         c.slug as "buyerId", ${two('c.name_bn', 'c.name_en')} as buyer, c.status = 'approved' as verified,
+         t.district_id as place, t.quantity as qty, t.unit_id as unit, ${two('t.size_bn', 't.size_en')} as size,
+         t.paper_id as paper, t.colour_id as colors, t.proof_id as proof, t.leaves, t.same_pages as same, t.repeat_key as item,
+         case when t.cover_gsm is not null then json_build_object('gsm', t.cover_gsm, 'name', ${two('t.cover_bn', 't.cover_en')}) end as cover,
+         case when t.note_en = '' and t.note_bn = '' then '""'::json else ${two('t.note_bn', 't.note_en')} end as note,
+         to_char(t.deadline, 'YYYY-MM-DD') as deadline, t.status::text as status, t.tier,
+         case when ${SEES_BUDGET} then t.budget_min::float8 end as min,
+         case when ${SEES_BUDGET} then t.budget_max::float8 end as max,
+         (select count(*)::int from bids x where x.tender_id = t.id) as "bidCount",
+         (select coalesce(json_agg(f.finish_id order by f.position), '[]') from tender_finishes f where f.tender_id = t.id) as finishes,
+         (select coalesce(json_agg(json_build_object('key', m.key, 'name', ${two('m.name_bn', 'm.name_en')}, 'spec', ${two('m.spec_bn', 'm.spec_en')},
+                  'amount', m.amount::float8, 'unit', case when m.unit_en is not null then ${two('m.unit_bn', 'm.unit_en')} end, 'kg', m.kg::float8) order by m.position), '[]')
+            from tender_materials m where m.tender_id = t.id) as materials
+    from tenders t join companies c on c.id = t.company_id`;
+
+const BID = `
+  select t.code || '-' || p.slug as id, t.code as tender, p.slug as press,
+         b.paper::float8 as paper, b.print::float8 as print, b.finish::float8 as finish, b.delivery::float8 as delivery,
+         b.days, b.similar_jobs as similar, b.note, b.status::text as status,
+         json_build_object('id', p.slug, 'name', ${two('p.name_bn', 'p.name_en')}, 'place', ${two('p.address_bn', 'p.address_en')}, 'machine', ${two('p.machine_bn', 'p.machine_en')}, 'tier', p.tier) as by
+    from bids b join tenders t on t.id = b.tender_id join presses p on p.id = b.press_id
+   where ${SEES_BID}`;
+
+const QUESTION = `
+  select q.id, t.code as tender, ${two('p.name_bn', 'p.name_en')} as by, ${two('q.body_bn', 'q.body_en')} as q,
+         case when q.answer_en is null then '""'::json else ${two('q.answer_bn', 'q.answer_en')} end as a
+    from questions q join tenders t on t.id = q.tender_id join presses p on p.id = q.press_id`;
+
+const strip = (t) => { delete t.row; return t; };
+
+// এক পাতা করে। next থাকলে সেটা cursor হিসেবে পাঠালে পরের পাতা আসে।
+export async function listTenders(db, v, { company, cursor, limit }) {
+  const at = cursor?.match(/^(\d{4}-\d{2}-\d{2})_(\d{1,18})$/);
+  const rows = company
+    ? await db.query(`${TENDER} where c.slug = $4 and ($5::date is null or (t.deadline, t.id) < ($5::date, $6::bigint)) order by t.deadline desc, t.id desc limit $7`,
+      [...who(v), company, at?.[1] ?? null, at?.[2] ?? null, limit + 1])
+    : await db.query(`${TENDER} where ${OPEN} and ($4::date is null or (t.deadline, t.id) > ($4::date, $5::bigint)) order by t.deadline, t.id limit $6`,
+      [...who(v), at?.[1] ?? null, at?.[2] ?? null, limit + 1]);
+  const page = rows.slice(0, limit);
+  const last = page.at(-1);
+  const next = rows.length > limit ? `${last.deadline}_${last.row}` : null;
+  return { tenders: page.map(strip), next };
+}
+
+export async function oneTender(db, v, code) {
+  const [t] = await db.query(`${TENDER} where t.code = $4`, [...who(v), code]);
+  if (!t) return null;
+  const bids = await db.query(`${BID} and t.code = $4 order by b.id`, [...who(v), code]);
+  const questions = await db.query(`${QUESTION} where t.code = $1 order by q.id`, [code]);
+  return { tender: strip(t), bids, questions };
+}
+
+// নিজের ড্যাশবোর্ডের সব: কোম্পানির সব টেন্ডার, অথবা প্রেস যেগুলোতে দর দিয়েছে
+export async function myWork(db, v) {
+  const mine = v.role === 'buyer' ? 't.company_id = $2::uuid' : 'exists (select 1 from bids m where m.tender_id = t.id and m.press_id = $3::uuid)';
+  const tenders = await db.query(`${TENDER} where ${mine} order by t.deadline desc, t.id desc`, who(v));
+  const bids = await db.query(`${BID} order by b.id`, who(v));
+  const questions = v.role === 'buyer' ? await db.query(`${QUESTION} where t.company_id = $1 order by q.id`, [v.companyId]) : [];
+  return { tenders: tenders.map(strip), bids, questions };
+}
+
+// সবার দেখার তালিকা: অন্তত একটা টেন্ডার আছে আর যাচাইয়ে বাদ পড়েনি
+export const listCompanies = (db) => db.query(
+  `select c.slug as id, ${two('c.name_bn', 'c.name_en')} as name, ${two('c.about_bn', 'c.about_en')} as does, c.district_id as place, count(t.id)::int as count
+     from companies c join tenders t on t.company_id = c.id where c.status <> 'rejected'
+    group by c.id order by c.created_at, c.slug`);
+
+export async function me(db, v) {
+  if (v.role === 'buyer') {
+    const [company] = await db.query(
+      `select slug as id, ${two('name_bn', 'name_en')} as name, ${two('about_bn', 'about_en')} as does, district_id as place, status::text as status from companies where id = $1`, [v.companyId]);
+    return { role: v.role, company, press: null };
+  }
+  if (v.role === 'press') {
+    const [press] = await db.query(
+      `select p.slug as id, ${two('p.name_bn', 'p.name_en')} as name, ${two('p.address_bn', 'p.address_en')} as place, ${two('p.machine_bn', 'p.machine_en')} as machine,
+              p.tier, p.jobs_done as jobs, p.since_year as since, p.status::text as status,
+              (select coalesce(json_agg(${two('m.name_bn', 'm.name_en')} order by m.position), '[]') from press_machines m where m.press_id = p.id) as machines,
+              (select coalesce(json_agg(j.job_type_id), '[]') from press_job_types j where j.press_id = p.id) as types,
+              (select coalesce(json_agg(f.finish_id), '[]') from press_finishes f where f.press_id = p.id) as finishes,
+              (select a.status::text from applications a where a.press_id = p.id order by a.id desc limit 1) as request
+         from presses p where p.id = $1`, [v.pressId]);
+    return { role: v.role, company: null, press };
+  }
+  return { role: v.role, company: null, press: null };
+}
+
+// যাচাইয়ের তালিকা: অপেক্ষায় থাকা সব, তারপর শেষ ৫০টা সিদ্ধান্ত
+export const listApplications = (db) => db.query(
+  `select a.id, a.kind::text as kind, a.target_tier as tier, a.status::text as status,
+          case when c.id is not null then ${two('c.name_bn', 'c.name_en')} else ${two('p.name_bn', 'p.name_en')} end as name,
+          coalesce(c.trade_licence, p.trade_licence) as license,
+          case when p.id is not null then ${two('p.address_bn', 'p.address_en')} else ${two('d.bn', 'd.en')} end as place,
+          case when p.id is not null then ${two('p.machine_bn', 'p.machine_en')} end as machine,
+          (select coalesce('+' || u.phone, u.email) from users u where u.company_id = a.company_id or u.press_id = a.press_id order by u.created_at limit 1) as contact
+     from applications a
+     left join companies c on c.id = a.company_id left join districts d on d.id = c.district_id
+     left join presses p on p.id = a.press_id
+    where a.status = 'wait' or a.id in (select id from applications where status <> 'wait' order by decided_at desc limit 50)
+    order by (a.status = 'wait') desc, a.id`);

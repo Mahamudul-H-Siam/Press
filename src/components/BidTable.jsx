@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { pressOf, MY_PRESS } from '../data/presses';
 import { useLang } from '../i18n/Lang';
 import { bidUnit, useStore } from '../store/Store';
 import { BidStatus, TierTag } from './Bits';
@@ -18,7 +17,7 @@ const SORT = {
 const ROW = { won: 'bg-paper-2', short: 'bg-paper-2' };
 
 export default function BidTable({ tender, bids, onShortlist, onAward }) {
-  const { myTier } = useStore();
+  const { me, pressOf } = useStore();
   const { tx, L, lakh, rate, days, n } = useLang();
   const [sort, setSort] = useState('price');
   if (!bids.length) return <p className="rounded-card bg-paper-2 p-8">{tx('এখনো কোনো দর আসেনি। প্রেস দর দিলেই এখানে পাশাপাশি দেখা যাবে।', 'No bids yet. They will line up here as presses send them.')}</p>;
@@ -55,7 +54,8 @@ export default function BidTable({ tender, bids, onShortlist, onAward }) {
                     <p className="text-lg font-bold">{L(p.name)}</p>
                     <p className="text-sm">{L(p.place)}</p>
                     <p className="text-sm">{L(p.machine)}</p>
-                    <div className="mt-2 flex flex-wrap gap-2"><TierTag level={p.id === MY_PRESS ? myTier : p.tier} />{b.status !== 'sent' && <BidStatus status={b.status} />}</div>
+                    {b.note && <p className="mt-1 max-w-[40ch] text-sm italic">{b.note}</p>}
+                    <div className="mt-2 flex flex-wrap gap-2"><TierTag level={p.id === me?.id ? me.tier : p.tier} />{b.status !== 'sent' && <BidStatus status={b.status} />}</div>
                   </div>
                 </td>
                 <td data-l={H.unit} className="px-4 py-4">

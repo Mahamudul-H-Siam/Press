@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
-import { tierFor } from '../data/presses';
+import { tierFor } from '../data/tiers';
 import { UNITS, colorOf, paperOf, placeOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
@@ -8,10 +8,10 @@ import { daysLeft } from '../lib/format';
 import { Hidden, TILT } from './Bits';
 
 export default function TenderCard({ t, i = 0, lead = false, preview = false, className = '' }) {
-  const { bids, role, myTier, seesMoney } = useStore();
+  const { bidsOn, role, myTier, seesMoney } = useStore();
   const { L, tx, qty, budget, left, bidCount } = useLang();
-  const count = preview ? 0 : bids.filter((b) => b.tender === t.id).length;
-  const locked = role === 'press' && tierFor(t.max) > myTier;
+  const count = preview ? 0 : bidsOn(t);
+  const locked = role === 'press' && (t.tier ?? tierFor(t.max)) > myTier;
   const fill = typeOf(t.type).fill;
   const urgent = t.deadline && daysLeft(t.deadline) <= 4;
   const Box = preview ? 'div' : Link;

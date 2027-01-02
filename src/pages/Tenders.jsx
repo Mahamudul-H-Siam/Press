@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search } from 'lucide-react';
+import { Wait } from '../components/Bits';
 import TenderCard from '../components/TenderCard';
-import { COMPANIES } from '../data/companies';
-import { TIERS, tierFor } from '../data/presses';
+import { TIERS, tierFor } from '../data/tiers';
 import { JOB_TYPES, PLACES, finishOf, paperOf, placeOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
-import { isOpen, useStore } from '../store/Store';
+import { isOpen, useLoad, useStore } from '../store/Store';
 
 // দুই ভাষার লেখাতেই খোঁজা যায়
 const words = (t) => [t.title, t.buyer, paperOf(t.paper), placeOf(t.place), typeOf(t.type), ...t.finishes.map(finishOf)]
@@ -15,7 +15,8 @@ const words = (t) => [t.title, t.buyer, paperOf(t.paper), placeOf(t.place), type
 const EMPTY = { q: '', type: '', company: '', place: '', tier: '', sort: 'deadline' };
 
 export default function Tenders() {
-  const { tenders, role } = useStore();
+  const { tenders, companies, role, load } = useStore();
+  const state = useLoad('open');
   const { tx, L, n } = useLang();
   const [params, setParams] = useSearchParams();
   const [f, setF] = useState({ ...EMPTY, ...Object.fromEntries(params) });
@@ -29,7 +30,7 @@ export default function Tenders() {
 
   const list = tenders
     .filter(isOpen)
-    .filter((t) => (!f.type || t.type === f.type) && (!f.company || t.buyerId === f.company) && (!f.place || t.place === f.place) && (!f.tier || tierFor(t.max) === +f.tier))
+    .filter((t) => (!f.type || t.type === f.type) && (!f.company || t.buyerId === f.company) && (!f.place || t.place === f.place) && (!f.tier || (t.tier ?? tierFor(t.max)) === +f.tier))
     .filter((t) => !q || words(t).includes(q))
     .sort((a, b) => (f.sort === 'budget' && (role === 'press' || role === 'admin') ? b.max - a.max : a.deadline.localeCompare(b.deadline)));
 
@@ -57,14 +58,14 @@ export default function Tenders() {
               </div>
             </div>
             {select('type', tx('কাজের ধরন', 'Kind of job'), tx('সব ধরন', 'All kinds'), JOB_TYPES.map((j) => [j.id, L(j)]))}
-            {select('company', tx('কোম্পানি', 'Company'), tx('সব কোম্পানি', 'All companies'), COMPANIES.map((c) => [c.id, L(c.name)]))}
+            {select('company', tx('কোম্পানি', 'Company'), tx('সব কোম্পানি', 'All companies'), companies.map((c) => [c.id, L(c.name)]))}
             {select('place', tx('ডেলিভারির জায়গা', 'Deliver to'), tx('সব জেলা', 'All districts'), PLACES.map((p) => [p.id, L(p)]))}
             {select('tier', tx('কাজের আকার', 'Job size'), tx('সব আকার', 'All sizes'), TIERS.map((t) => [t.level, L(t.range)]))}
             {select('sort', tx('আগে দেখান', 'Show first'), null, [['deadline', tx('যেটার সময় কম', 'Closing soonest')], ...(role === 'press' || role === 'admin' ? [['budget', tx('যেটার বাজেট বেশি', 'Biggest budget')]] : [])])}
           </div>
         </div>
       </div>
-      <div className="wrap py-10">
+      {state !== 'ready' ? <div className="wrap py-10"><Wait state={state} retry={() => load('open', '')} /></div> : <div className="wrap py-10">
         <h2 className="mb-8 text-xl" aria-live="polite">{tx(`${n(list.length)}টা কাজে দর চলছে`, `${list.length} job${list.length === 1 ? '' : 's'} open for bids`)}</h2>
         {list.length ? (
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">{list.map((t, i) => <TenderCard key={t.id} t={t} i={i} />)}</div>
@@ -74,7 +75,7 @@ export default function Tenders() {
             <button type="button" className="btn btn-solid mt-4" onClick={() => save(EMPTY)}>{tx('সব কাজ দেখুন', 'See every job')}</button>
           </div>
         )}
-      </div>
+      </div>}
     </>
   );
 }

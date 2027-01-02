@@ -1,16 +1,18 @@
 import toast from 'react-hot-toast';
-import { PageHead } from '../components/Bits';
+import { PageHead, Wait } from '../components/Bits';
 import { useLang } from '../i18n/Lang';
-import { useStore } from '../store/Store';
+import { useLoad, useStore } from '../store/Store';
 
 export default function Admin() {
-  const { queue, decide } = useStore();
+  const { queue, decide, load } = useStore();
+  const state = useLoad('queue');
   const { tx, L, n } = useLang();
   const wait = queue.filter((q) => q.status === 'wait').length;
-  const act = (q, status) => {
-    decide(q.id, status);
+  const act = async (q, status) => {
+    if (!(await decide(q.id, status))) return;
     toast(status === 'ok' ? tx(`${L(q.name)} অনুমোদন পেয়েছে`, `${L(q.name)} is approved`) : tx(`${L(q.name)} ফেরত গেছে`, `${L(q.name)} was sent back`));
   };
+  if (state !== 'ready') return <div className="wrap py-10"><Wait state={state} retry={() => load('queue', '')} /></div>;
   return (
     <div className="app">
       <PageHead title={tx('যাচাইয়ের তালিকা', 'Waiting to be checked')}>{wait ? tx(`${n(wait)}টা আবেদন অপেক্ষায় আছে।`, `${wait} request${wait === 1 ? ' is' : 's are'} waiting.`) : tx('সব আবেদন দেখা শেষ।', 'Every request has been handled.')}</PageHead>
@@ -24,6 +26,8 @@ export default function Admin() {
             <div>
               <p className="font-bold">{L(q.kind)}</p>
               <p className="text-sm text-muted">{L(q.doc)}, {L(q.license)}</p>
+              {q.machine && <p className="text-sm">{L(q.machine)}</p>}
+              {q.contact && <p className="text-sm">{q.contact}</p>}
             </div>
             <div className="flex gap-2 md:justify-end">
               {q.status === 'wait' ? (

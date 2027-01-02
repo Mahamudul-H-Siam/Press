@@ -6,15 +6,14 @@ import CommissionCut from '../components/CommissionCut';
 import { CompanyTabs, TenderRows } from '../components/CompanyBoard';
 import TierStairs from '../components/TierStairs';
 import Steps from '../components/Steps';
-import { COMPANIES, companyOf } from '../data/companies';
 import { JOB_TYPES } from '../data/options';
 import { useLang } from '../i18n/Lang';
-import { isOpen, useStore } from '../store/Store';
+import { isOpen, useLoad, useStore } from '../store/Store';
 
 // হিরোতে প্রতি ধরনের সবচেয়ে বড় কাজটা
 const biggest = (open) => {
   const seen = new Set();
-  return [...open].sort((a, b) => b.max - a.max).filter((t) => !seen.has(t.type) && seen.add(t.type));
+  return [...open].sort((a, b) => (b.max ?? 0) - (a.max ?? 0) || (b.tier ?? 0) - (a.tier ?? 0) || b.qty - a.qty).filter((t) => !seen.has(t.type) && seen.add(t.type));
 };
 
 const DOORS = [
@@ -23,12 +22,14 @@ const DOORS = [
 ];
 
 export default function Home() {
-  const { tenders } = useStore();
+  const { tenders, companies, companyOf } = useStore();
   const { tx, L, n } = useLang();
   const [type, setType] = useState('all');
   const open = tenders.filter(isOpen).sort((a, b) => a.deadline.localeCompare(b.deadline));
   const shown = (type === 'all' ? open : open.filter((t) => t.type === type)).slice(0, 5);
-  const [company, setCompany] = useState(COMPANIES[0].id);
+  const [company, setCompany] = useState(companies[0]?.id ?? '');
+  const ready = useLoad('open') === 'ready';
+  useLoad('company', company);
   const own = tenders.filter((t) => t.buyerId === company);
 
   return (
@@ -42,7 +43,7 @@ export default function Home() {
             <Link to="/buyer/post-tender" className="btn">{tx('টেন্ডার দিন', 'Post a tender')}</Link>
           </div>
         </div>
-        <StickerPile tenders={biggest(open)} />
+        {open.length > 0 && <StickerPile tenders={biggest(open)} />}
       </section>
 
       <section className="wrap pt-8 pb-[var(--section-gap-s)]">
@@ -59,13 +60,13 @@ export default function Home() {
         <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
           {shown.map((t, i) => <TenderCard key={t.id} t={t} i={i} lead={i === 0} className={i === 0 ? 'sm:col-span-2 xl:row-span-2' : ''} />)}
         </div>
-        {!shown.length && <p className="rounded-card bg-paper-2 p-8">{tx('এই ধরনের খোলা কাজ এখন নেই।', 'No open jobs of this kind right now.')}</p>}
+        {ready && !shown.length && <p className="rounded-card bg-paper-2 p-8">{tx('এই ধরনের খোলা কাজ এখন নেই।', 'No open jobs of this kind right now.')}</p>}
       </section>
 
       <CommissionCut />
       <Steps />
 
-      <section className="bg-ink text-paper">
+      {companyOf(company) && <section className="bg-ink text-paper">
         <div className="wrap gap-section-s">
           <h2>{tx('কোন কোম্পানির কী কী লাগে', 'What each company needs')}</h2>
           <p className="lead mt-4">{tx('কোম্পানির নামে চাপ দিন। তার টেন্ডার আর প্রতিটার ম্যাটেরিয়াল দেখা যাবে।', 'Pick a company to see its tenders and the materials for each one.')}</p>
@@ -76,7 +77,7 @@ export default function Home() {
             <Link to={`/companies?c=${company}`} className="btn btn-solid mt-6">{tx(`${n(own.length)}টা টেন্ডারই দেখুন`, `See all ${own.length} tenders`)}</Link>
           </div>
         </div>
-      </section>
+      </section>}
 
       <TierStairs />
 
