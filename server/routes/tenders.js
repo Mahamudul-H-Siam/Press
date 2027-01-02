@@ -1,4 +1,6 @@
-import { COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS, UNITS } from '../../src/data/options.js';
+import { BOARDS, CALENDAR_KINDS, COLORS, FINISHES, JOB_TYPES, PAPERS, PLACES, PROOFS, SHEET_PAPERS, UNITS } from '../../src/data/options.js';
+import { mainOf } from '../../src/lib/calendar.js';
+import { dimsInMm } from '../../src/lib/format.js';
 import { webLink } from '../../src/lib/link.js';
 import { materialsOf } from '../../src/lib/materials.js';
 import { audit, only } from '../auth.js';
@@ -23,6 +25,24 @@ async function managedCompany(t, name, place) {
 export const materialRows = (t) => materialsOf(t).map((r, position) => ({
   position, key: r.key, name_bn: r.name.bn, name_en: r.name.en, spec_bn: r.spec.bn, spec_en: r.spec.en, amount: r.amount, unit_bn: r.unit?.bn ?? null, unit_en: r.unit?.en ?? null, kg: r.kg ?? null,
 }));
+
+export const partRows = (t) => (t.parts ?? []).map((x, position) => ({ position, ...x }));
+
+// ক্যালেন্ডার কত পাতার আর কোন অংশ কেমন, সেটা না লিখলে টেন্ডার খোলে না। ডায়েরিতে অংশ নেই।
+const PART = obj({ part: { enum: ['top', 'page'] }, sheets: { type: 'integer', minimum: 1, maximum: 400 }, paper: one(SHEET_PAPERS), colors: one(COLORS) });
+const BOARD = obj({ mm: { enum: BOARDS.map((x) => Number(x.id)).filter(Boolean) }, size: text(60) });
+function checkCalendar(b) {
+  const some = b.kind || b.parts?.length || b.board;
+  if (b.type !== 'calendar') { if (some) throw new Oops(400, 'invalid'); return b; }
+  if (!b.kind) throw new Oops(400, 'calendar_details');
+  if (b.kind === 'diary') { if (b.parts?.length || b.board) throw new Oops(400, 'invalid'); return b; }
+  const parts = ['top', 'page'].flatMap((k) => (b.parts ?? []).filter((x) => x.part === k));
+  const [top, page] = ['top', 'page'].map((k) => parts.filter((x) => x.part === k));
+  if (page.length !== 1 || top.length > 1 || (top[0] && top[0].sheets !== 1)) throw new Oops(400, 'calendar_details');
+  const board = b.board && clean(b.board);
+  if (board && !dimsInMm(board.size)) throw new Oops(400, 'bad_board');
+  return { ...b, parts, board, ...mainOf(parts) };
+}
 
 // কাজটা যার: কোম্পানির নিজের টেন্ডার, আর বাইরের কোম্পানির হলে Press-এর দল
 const RUNS = `(t.company_id = $2::uuid or ($3::text = 'admin' and t.source_url is not null))`;
@@ -61,11 +81,12 @@ export default async function tenders(app) {
         finishes: ids(FINISHES), leaves: { type: 'integer', minimum: 0, maximum: 5000 }, proof: one(PROOFS), min: { type: 'number', minimum: 1, maximum: 1e11 }, max: { type: 'number', minimum: 1, maximum: 1e11 },
         place: one(PLACES), deadline: { type: 'string', format: 'date' }, note: text(3000, 0),
         company: text(200), source: text(2000),
-      }, ['leaves', 'note', 'min', 'max', 'company', 'source']),
+        kind: one(CALENDAR_KINDS), parts: { type: 'array', maxItems: 2, items: PART }, board: BOARD,
+      }, ['kind', 'parts', 'board', 'leaves', 'note', 'min', 'max', 'company', 'source']),
     },
   }, async (req, reply) => {
     const v = req.viewer;
-    const b = { note: '', ...clean(req.body) };
+    const b = checkCalendar({ note: '', ...clean(req.body) });
     if (v.status === 'rejected') throw new Oops(403, 'sent_back');
     if (!b.title || !b.size) throw new Oops(400, 'invalid');
     const outside = v.role === 'admin';
@@ -80,9 +101,12 @@ export default async function tenders(app) {
       const [day] = await t.query(`select $1::date > bd_today() and $1::date <= bd_today() + 365 as ok`, [b.deadline]);
       if (!day.ok) throw new Oops(400, 'bad_deadline');
       const [n] = await t.query(
-        `insert into tenders (company_id, created_by, job_type_id, title_bn, title_en, quantity, unit_id, size_bn, size_en, paper_id, colour_id, proof_id, leaves, district_id, budget_min, budget_max, deadline, note_bn, note_en, source_url)
-         values ($1, $2, $3, $4, $4, $5, $6, $7, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16, $17) returning id::text as id, code`,
-        [outside ? await managedCompany(t, b.company, b.place) : v.companyId, v.userId, b.type, b.title, b.qty, b.unit, b.size, b.paper, b.colors, b.proof, b.leaves || null, b.place, b.min ?? null, b.max ?? null, b.deadline, b.note, source]);
+        `insert into tenders (company_id, created_by, job_type_id, title_bn, title_en, quantity, unit_id, size_bn, size_en, paper_id, colour_id, proof_id, leaves, district_id, budget_min, budget_max, deadline, note_bn, note_en, source_url, calendar_kind, board_mm, board_bn, board_en)
+         values ($1, $2, $3, $4, $4, $5, $6, $7, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $16, $17, $18, $19, $20, $20) returning id::text as id, code`,
+        [outside ? await managedCompany(t, b.company, b.place) : v.companyId, v.userId, b.type, b.title, b.qty, b.unit, b.size, b.paper, b.colors, b.proof, b.leaves || null, b.place, b.min ?? null, b.max ?? null, b.deadline, b.note, source, b.kind ?? null, b.board?.mm ?? null, b.board?.size ?? null]);
+      await t.query(
+        `insert into tender_parts (tender_id, part, sheets, paper_id, colour_id, position)
+         select $1::bigint, x.* from jsonb_to_recordset($2::jsonb) as x(part text, sheets smallint, paper text, colors text, position smallint)`, [n.id, JSON.stringify(partRows(b))]);
       await t.query('insert into tender_finishes (tender_id, finish_id, position) select $1::bigint, f, n from jsonb_array_elements_text($2::jsonb) with ordinality as x(f, n)', [n.id, JSON.stringify(b.finishes)]);
       await t.query(
         `insert into tender_materials (tender_id, position, key, name_bn, name_en, spec_bn, spec_en, amount, unit_bn, unit_en, kg)

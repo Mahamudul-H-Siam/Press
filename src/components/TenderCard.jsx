@@ -1,20 +1,22 @@
 import { Link } from 'react-router-dom';
 import { Lock } from 'lucide-react';
 import { tierFor } from '../data/tiers';
-import { UNITS, colorOf, paperOf, placeOf, typeOf } from '../data/options';
+import { UNITS, colorOf, kindOf, paperOf, placeOf, typeOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { useStore } from '../store/Store';
 import { daysLeft } from '../lib/format';
+import { pagesOf } from '../lib/calendar';
 import { siteOf } from '../lib/link';
 import { Hidden, TILT } from './Bits';
 
 export default function TenderCard({ t, i = 0, lead = false, preview = false, className = '' }) {
   const { bidsOn, role, myTier, seesMoney } = useStore();
-  const { L, tx, qty, budget, left, bidCount } = useLang();
+  const { L, tx, n, qty, budget, left, bidCount } = useLang();
   const count = preview ? 0 : bidsOn(t);
   const locked = role === 'press' && (t.tier ?? tierFor(t.max)) > myTier;
   const fill = typeOf(t.type).fill;
   const urgent = t.deadline && daysLeft(t.deadline) <= 4;
+  const pages = t.parts?.length ? pagesOf(t.parts).sheets : 0;
   const Box = preview ? 'div' : Link;
 
   return (
@@ -29,6 +31,7 @@ export default function TenderCard({ t, i = 0, lead = false, preview = false, cl
         <p className="figure" style={{ '--fit': lead ? '21cqw' : '17cqw' }}>{t.qty ? qty(t.qty) : tx('কত', 'How many')}</p>
         <p>{L(UNITS[t.unit])}</p>
       </div>
+      {pages > 0 && <p className="text-sm font-bold">{L(kindOf(t.kind))}, {tx(`${n(pages)} পাতা`, `${pages} ${pages === 1 ? 'sheet' : 'sheets'}`)}{t.parts.length > 1 && tx(' + টপ শিট', ' + top sheet')}</p>}
       <p className="text-sm">{L(paperOf(t.paper))}</p>
       <p className="text-sm">{L(colorOf(t.colors))}</p>
       <div className="dash mt-4 flex flex-wrap items-baseline justify-between gap-x-3 pt-3">

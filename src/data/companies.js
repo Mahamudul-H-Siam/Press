@@ -1,4 +1,5 @@
 // নমুনা কোম্পানি আর তাদের নিয়মিত ছাপার কাজ। সব নাম কাল্পনিক, সব দর বানানো।
+import { calendar } from '../lib/calendar.js';
 import { inDays } from '../lib/format.js';
 import { materialsOf, paperCost } from '../lib/materials.js';
 import { pressOf, PRESSES } from './presses.js';
@@ -8,6 +9,10 @@ const p = (bn, en) => ({ bn, en });
 // একটা পণ্য: ধরন, নাম, পরিমাণ, একক, মাপ, কাগজ, রঙ, ফিনিশিং, আগে কী দেখাবে, [ছাপা, ফিনিশিং, ডেলিভারি] প্রতি পিস টাকা
 const k = (type, bn, en, qty, unit, size, paper, colors, finishes, proof, cost, extra = {}) => ({ type, name: p(bn, en), qty, unit, size, paper, colors, finishes, proof, cost, extra });
 const artCard = { gsm: 250, name: p('২৫০ GSM আর্ট কার্ড', '250 GSM art card') };
+
+// নমুনা ক্যালেন্ডার: দেয়ালে ছয় পাতা চার রঙে আর এক রঙের টপ শিট, ডেস্কে ছয় পাতা দুই পিঠে আর বোর্ডের স্ট্যান্ড
+export const sampleWall = () => calendar('wall', 6, 'art150', '4/0', { top: { paper: 'art150', colors: '1/0' } });
+export const sampleDesk = () => calendar('desk', 6, 'card250', '4/4', { top: { paper: 'card250', colors: '4/0' }, board: { mm: 2, size: p('৯ × ১৬ ইঞ্চি', '9 × 16 inch') } });
 
 export const COMPANIES = [
   {
@@ -41,7 +46,7 @@ export const COMPANIES = [
       k('cheque', 'সঞ্চয়ী হিসাবের চেকবই', 'Savings cheque books', 40000, 'book', p('৮ × ৩.৫ ইঞ্চি', '8 × 3.5 inch'), 'security90', '4/4', ['pad'], 'print', [11, 6, 1.5], { leaves: 25, same: true }),
       k('stationery', 'জমার স্লিপ', 'Deposit slip pads', 30000, 'pad', p('৮ × ৪ ইঞ্চি, ১০০ পাতা', '8 × 4 inch, 100 sheets'), 'offset70', '2/0', ['pad'], 'print', [8, 5, 1], { leaves: 100, same: true }),
       k('stationery', 'হিসাব খোলার ফর্ম', 'Account opening forms', 80000, 'copy', p('A4, ৪ পাতা', 'A4, 4 sheets'), 'offset80', '2/2', ['fold'], 'print', [1.8, 0.4, 0.3], { leaves: 4 }),
-      k('calendar', 'দেয়াল ক্যালেন্ডার', 'Wall calendars', 15000, 'piece', p('১৪ × ২০ ইঞ্চি', '14 × 20 inch'), 'art150', '4/0', ['wireo'], 'print', [22, 11, 4], { leaves: 7 }),
+      k('calendar', 'দেয়াল ক্যালেন্ডার', 'Wall calendars', 15000, 'piece', p('১৪ × ২০ ইঞ্চি', '14 × 20 inch'), 'art150', '4/0', ['wireo'], 'print', [22, 11, 4], sampleWall()),
       k('leaflet', 'ঋণের ব্রোশিওর', 'Loan brochures', 60000, 'piece', 'A4', 'art150', '4/4', ['fold', 'matt'], 'digital', [1, 0.7, 0.15]),
       k('banner', 'শাখার ব্যানার', 'Branch banners', 250, 'piece', p('৮ × ৪ ফুট', '8 × 4 ft'), 'flex', '4/0', ['eyelet'], 'digital', [260, 40, 60]),
     ],
@@ -78,7 +83,7 @@ export const COMPANIES = [
       k('carton', 'সিমের প্যাকেট', 'SIM card packs', 200000, 'piece', p('৯ × ৬ × ১ সেমি', '9 × 6 × 1 cm'), 'card300', '4/0', ['diecut', 'paste'], 'print', [0.5, 0.5, 0.06]),
       k('banner', 'রিটেইল দোকানের ব্যানার', 'Retail shop banners', 500, 'piece', p('৬ × ৩ ফুট', '6 × 3 ft'), 'flex', '4/0', ['eyelet'], 'digital', [150, 25, 45]),
       k('stationery', 'রিচার্জের খাতা', 'Recharge pads', 12000, 'pad', p('A5, ১০০ পাতা', 'A5, 100 sheets'), 'offset70', '1/0', ['pad'], 'digital', [6, 5, 1.5], { leaves: 100, same: true }),
-      k('calendar', 'ডেস্ক ক্যালেন্ডার', 'Desk calendars', 8000, 'piece', p('৯ × ৬.৫ ইঞ্চি', '9 × 6.5 inch'), 'card250', '4/4', ['wireo', 'matt'], 'print', [19, 18, 3], { leaves: 7 }),
+      k('calendar', 'ডেস্ক ক্যালেন্ডার', 'Desk calendars', 8000, 'piece', p('৯ × ৬.৫ ইঞ্চি', '9 × 6.5 inch'), 'card250', '4/4', ['wireo', 'matt'], 'print', [19, 18, 3], sampleDesk()),
       k('bag', 'অফারের ব্যাগ', 'Promo bags', 15000, 'piece', p('১০ × ১৪ × ৪ ইঞ্চি', '10 × 14 × 4 inch'), 'kraft170', '2/0', ['paste', 'handle'], 'dummy', [3, 5.5, 0.9]),
     ],
   },
@@ -90,7 +95,7 @@ export const COMPANIES = [
       k('label', 'চায়ের ট্যাগ', 'Tea tags', 500000, 'piece', p('৩ × ৩ সেমি', '3 × 3 cm'), 'art150', '2/2', ['diecut'], 'print', [0.06, 0.05, 0.01]),
       k('leaflet', 'চা বানানোর লিফলেট', 'Brewing guide leaflets', 80000, 'piece', 'A6', 'art130', '4/4', [], 'digital', [0.25, 0.04, 0.05]),
       k('bag', 'উপহারের ব্যাগ', 'Gift bags', 12000, 'piece', p('৮ × ১০ × ৩ ইঞ্চি', '8 × 10 × 3 inch'), 'kraft170', '4/0', ['paste', 'handle'], 'dummy', [3, 5, 0.7]),
-      k('calendar', 'দেয়াল ক্যালেন্ডার', 'Wall calendars', 10000, 'piece', p('১৪ × ২০ ইঞ্চি', '14 × 20 inch'), 'art150', '4/0', ['wireo'], 'print', [23, 11, 4], { leaves: 7 }),
+      k('calendar', 'দেয়াল ক্যালেন্ডার', 'Wall calendars', 10000, 'piece', p('১৪ × ২০ ইঞ্চি', '14 × 20 inch'), 'art150', '4/0', ['wireo'], 'print', [23, 11, 4], sampleWall()),
       k('banner', 'মেলার ব্যানার', 'Fair banners', 200, 'piece', p('৬ × ৩ ফুট', '6 × 3 ft'), 'flex', '4/0', ['eyelet'], 'digital', [150, 25, 40]),
     ],
   },
@@ -114,7 +119,7 @@ export const COMPANIES = [
       k('leaflet', 'ওষুধের নির্দেশিকা', 'Medicine inserts', 300000, 'piece', 'A5', 'offset70', '1/1', ['fold'], 'print', [0.15, 0.08, 0.03]),
       k('label', 'বোতলের লেবেল', 'Bottle labels', 250000, 'piece', p('৯ × ৫ সেমি', '9 × 5 cm'), 'art130', '4/0', ['uv'], 'print', [0.14, 0.08, 0.02]),
       k('stationery', 'ডাক্তারের নোট প্যাড', "Doctors' note pads", 10000, 'pad', p('A5, ৫০ পাতা', 'A5, 50 sheets'), 'offset80', '4/0', ['pad'], 'digital', [9, 5, 1], { leaves: 50, same: true }),
-      k('calendar', 'ডেস্ক ক্যালেন্ডার', 'Desk calendars', 6000, 'piece', p('৯ × ৬.৫ ইঞ্চি', '9 × 6.5 inch'), 'card250', '4/4', ['wireo', 'matt'], 'print', [20, 18, 3], { leaves: 7 }),
+      k('calendar', 'ডেস্ক ক্যালেন্ডার', 'Desk calendars', 6000, 'piece', p('৯ × ৬.৫ ইঞ্চি', '9 × 6.5 inch'), 'card250', '4/4', ['wireo', 'matt'], 'print', [20, 18, 3], sampleDesk()),
       k('bag', 'স্যাম্পলের ব্যাগ', 'Sample bags', 20000, 'piece', p('৮ × ১০ × ৩ ইঞ্চি', '8 × 10 × 3 inch'), 'kraft170', '2/0', ['paste', 'handle'], 'dummy', [2.4, 4.8, 0.6]),
     ],
   },

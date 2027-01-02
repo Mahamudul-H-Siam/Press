@@ -16,6 +16,8 @@ const TEXT = {
   not_picked: ['যে প্রেসগুলোকে ডেকেছেন, টেন্ডার তাদের একজনকেই দিতে হবে', 'The tender has to go to one of the presses you called in'],
   bad_final_day: ['অফিসে আসার দিন আজ থেকে ছয় মাসের মধ্যে হতে হবে', 'The day to come must be between today and six months from now'],
   bad_size: ['মাপটা ঠিক করে লিখুন', 'Check the size'],
+  calendar_details: ['ক্যালেন্ডার দেয়ালের না ডেস্কের, আর কত পাতার, সেটা লিখুন', 'Say if it is a wall or desk calendar, and how many sheets it has'],
+  bad_board: ['বোর্ডের মাপটা ঠিক করে লিখুন, যেমন ৯ × ১৬ ইঞ্চি', 'Check the board size, for example 9 × 16 inch'],
   bad_price: ['কাগজ আর ছাপার দর লিখুন', 'Enter your paper and printing price'],
   not_checked: ['আপনার প্রেসের যাচাই এখনো শেষ হয়নি', 'Your press has not been checked yet'],
   sent_back: ['আপনার নিবন্ধন ফেরত এসেছে, তাই এটা এখন করা যাবে না', 'Your registration was sent back, so you cannot do this yet'],
