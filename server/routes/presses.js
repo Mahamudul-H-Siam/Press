@@ -1,11 +1,12 @@
 import { DOCS } from '../../src/data/options.js';
+import { tidyPaper } from '../../src/lib/standard.js';
 import { audit, only } from '../auth.js';
 import { Oops } from '../errors.js';
 import { canOpenPaper, listChecks, myPapers, pressProfile } from '../queries.js';
 import { clean, obj, text } from '../schema.js';
 
 const MAX = 3 * 1024 * 1024;
-const MOST = 20; // এক প্রেসের সবচেয়ে বেশি কয়টা কাগজ
+const MOST = 40; // এক প্রেসের সবচেয়ে বেশি কয়টা কাগজ
 const id = { params: obj({ id: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } }) };
 
 // ফাইলের নাম বা ব্রাউজারের কথা না ধরে ফাইলের শুরুটা দেখে ধরন ঠিক হয়
@@ -40,12 +41,14 @@ export default async function presses(app) {
     preHandler: only('press'),
     bodyLimit: Math.ceil(MAX * 1.4),
     config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
-    schema: { body: obj({ kind: { enum: DOCS.map((d) => d.id) }, detail: text(300), expires: { anyOf: [{ type: 'string', format: 'date' }, { enum: [''] }] }, file: { type: 'string', minLength: 1 } }, ['expires']) },
+    schema: { body: obj({ kind: { enum: DOCS.map((d) => d.id) }, detail: text(300), expires: { anyOf: [{ type: 'string', format: 'date' }, { enum: [''] }] }, file: { type: 'string', minLength: 1 },
+      work: obj({ client: text(200), year: { type: 'integer' }, amount: { type: 'number' } }), account: obj({ holder: text(200), number: text(40) }) }, ['expires', 'work', 'account']) },
   }, async (req, reply) => {
     const v = req.viewer;
-    const b = clean({ kind: req.body.kind, detail: req.body.detail, expires: req.body.expires ?? '' });
-    if (!b.detail) throw new Oops(400, 'invalid');
-    const body = Buffer.from(req.body.file, 'base64');
+    const { file, work, account, ...rest } = req.body;
+    const b = tidyPaper({ expires: '', ...clean(rest), work: work && clean(work), account: account && clean(account) });
+    if (b.error) throw new Oops(400, b.error);
+    const body = Buffer.from(file, 'base64');
     const mime = typeOfFile(body);
     if (!mime) throw new Oops(400, 'bad_file');
     if (body.length > MAX) throw new Oops(413, 'big_file');
@@ -56,6 +59,8 @@ export default async function presses(app) {
       if (c.late) throw new Oops(400, 'paper_expired');
       const [p] = await t.query(`insert into press_papers (press_id, kind_id, detail, expires_on) values ($1, $2, $3, nullif($4, '')::date) returning id::text as id`, [v.pressId, b.kind, b.detail, b.expires]);
       await t.query('insert into press_paper_files (paper_id, mime, body) values ($1, $2, $3)', [p.id, mime, body]);
+      if (b.work) await t.query('insert into press_works (paper_id, client, year, amount) values ($1, $2, $3, $4)', [p.id, b.work.client, b.work.year, b.work.amount]);
+      if (b.account) await t.query('insert into press_accounts (paper_id, holder, number) values ($1, $2, $3)', [p.id, b.account.holder, b.account.number]);
       await audit(t, v.userId, 'paper.add', 'paper', p.id, { kind: b.kind });
     });
     reply.code(201);

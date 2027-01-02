@@ -60,12 +60,19 @@ export const BOARDS = [
   o('0', 'বোর্ড লাগবে না', 'No board'), o('1', '১ মিমি', '1 mm'), o('1.5', '১.৫ মিমি', '1.5 mm'), o('2', '২ মিমি', '2 mm'), o('3', '৩ মিমি', '3 mm'),
 ];
 
-// প্রেসের কাগজ। হিন্ট: detail ঘরে কী লিখতে হবে
+// প্রেসের কাগজ। hint: detail ঘরে কী লিখতে হবে। until: মেয়াদ 'must' মানে লিখতেই হবে, 'may' মানে থাকলে।
 export const DOCS = [
-  { ...o('trade', 'ট্রেড লাইসেন্স', 'Trade licence'), hint: o('', 'লাইসেন্স নম্বর', 'Licence number') }, { ...o('tin', 'টিআইএন সনদ', 'TIN certificate'), hint: o('', 'টিআইএন নম্বর', 'TIN number') },
-  { ...o('bin', 'ভ্যাট নিবন্ধন (বিআইএন)', 'VAT registration (BIN)'), hint: o('', 'বিআইএন নম্বর', 'BIN number') }, { ...o('fire', 'ফায়ার সার্ভিসের লাইসেন্স', 'Fire service licence'), hint: o('', 'লাইসেন্স নম্বর', 'Licence number') },
-  { ...o('environment', 'পরিবেশ ছাড়পত্র', 'Environment clearance'), hint: o('', 'ছাড়পত্র নম্বর', 'Clearance number') }, { ...o('solvency', 'ব্যাংক সচ্ছলতার সনদ', 'Bank solvency certificate'), hint: o('', 'কোন ব্যাংক', 'Which bank') },
-  { ...o('work', 'আগের কাজের প্রমাণ', 'Proof of past work'), hint: o('', 'কী কাজ, কার জন্য, কোন বছর, কত পিস', 'What work, for whom, which year, how many') },
+  { ...o('trade', 'ট্রেড লাইসেন্স', 'Trade licence'), hint: o('', 'লাইসেন্স নম্বর', 'Licence number'), until: 'must' },
+  { ...o('tin', 'টিআইএন সনদ', 'TIN certificate'), hint: o('', 'টিআইএন নম্বর, ১২ সংখ্যা', 'TIN number, 12 digits') },
+  { ...o('bin', 'ভ্যাট নিবন্ধন (বিআইএন)', 'VAT registration (BIN)'), hint: o('', 'বিআইএন নম্বর, ১৩ সংখ্যা', 'BIN number, 13 digits') },
+  { ...o('vat', 'ভ্যাট চালান', 'VAT challan'), hint: o('', 'চালান নম্বর আর মাস', 'Challan number and month') },
+  { ...o('tax', 'আয়কর রিটার্নের প্রমাণ', 'Income tax return proof'), hint: o('', 'কোন করবর্ষ', 'Which tax year') },
+  { ...o('bgpress', 'বিজি প্রেসের সার্কুলার', 'BG Press circular'), hint: o('', 'স্মারক নম্বর আর তারিখ', 'Memo number and date'), until: 'may' },
+  { ...o('fire', 'ফায়ার সার্ভিসের লাইসেন্স', 'Fire service licence'), hint: o('', 'লাইসেন্স নম্বর', 'Licence number'), until: 'must' },
+  { ...o('environment', 'পরিবেশ ছাড়পত্র', 'Environment clearance'), hint: o('', 'ছাড়পত্র নম্বর', 'Clearance number'), until: 'may' },
+  { ...o('bank', 'ব্যাংক অ্যাকাউন্ট', 'Bank account'), hint: o('', 'ব্যাংক আর শাখা', 'Bank and branch') },
+  { ...o('solvency', 'ব্যাংক সচ্ছলতার সনদ', 'Bank solvency certificate'), hint: o('', 'কোন ব্যাংক', 'Which bank'), until: 'may' },
+  { ...o('work', 'আগের কাজের ওয়ার্ক অর্ডার', 'Work order of a past job'), hint: o('', 'কী কাজ, কত পিস', 'What work, how many') },
 ];
 
 // per: "এক পিস" বা "one piece"

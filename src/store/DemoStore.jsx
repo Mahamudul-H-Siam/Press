@@ -4,10 +4,11 @@ import { COMPANIES } from '../data/companies';
 import { MY_PRESS, pressOf } from '../data/presses';
 import { OUTSIDE } from '../data/online';
 import { inDays, toISO } from '../lib/format';
+import { factsOf } from '../lib/standard';
 import { Ctx, bidUnit, isOpen } from './context';
 
 // সার্ভার ছাড়া ডেমো (GitHub Pages): সব অবস্থা এই ব্রাউজারেই থাকে। আসল সাইট চলে ApiStore দিয়ে।
-const KEY = 'press-demo-v7';
+const KEY = 'press-demo-v9';
 const MAX_AGE = 3 * 86400000; // পুরোনো ডেমো ডেটার টেন্ডারের সময় শেষ হয়ে যায়, তাই নতুন করে শুরু হয়
 
 const load = () => {
@@ -105,12 +106,16 @@ export function StoreProvider({ children }) {
         }));
         return true;
       },
-      addPaper: ({ kind, detail, expires }) => {
-        patch((o) => ({ papers: [{ id: Date.now(), press: MY_PRESS, kind, detail, expires: expires || null, status: 'wait', file: false }, ...o.papers] }));
+      addPaper: ({ kind, detail, expires, work, account }) => {
+        patch((o) => ({ papers: [{ id: Date.now(), press: MY_PRESS, kind, detail, expires: expires || null, work, account, status: 'wait', file: false }, ...o.papers] }));
         return true;
       },
       removePaper: (id) => {
         patch((o) => ({ papers: o.papers.filter((x) => x.id !== id) }));
+        return true;
+      },
+      saveSkills: (skills) => {
+        patch((o) => ({ skills: { ...o.skills, ...skills } }));
         return true;
       },
       checkPaper: (id, status) => {
@@ -135,7 +140,8 @@ export function StoreProvider({ children }) {
   const seesPictures = (t) => ownsRates(t) || (s.role === 'press' && (isOpen(t) || s.bids.some((b) => b.tender === t.id && b.press === MY_PRESS)));
   const seesMoney = (t) => t.noBudget || seesPictures(t);
 
-  const me = { ...self, tier: s.myTier, status: 'approved', request: s.queue.find((q) => q.id === 'upgrade')?.status };
+  const factsFor = (id) => factsOf(s.papers.filter((x) => x.press === id));
+  const me = { ...self, ...s.skills, facts: factsFor(MY_PRESS), tier: s.myTier, status: 'approved', request: s.queue.find((q) => q.id === 'upgrade')?.status };
   // দর চলার সময় প্রেস শুধু নিজের দর দেখে, আর কোম্পানি ও অ্যাডমিন শুধু কয়টা এসেছে সেটা
   const byId = new Map(s.tenders.map((t) => [t.id, t]));
   const bids = s.bids.filter((b) => (s.role === 'press' ? b.press === MY_PRESS : ownsRates(byId.get(b.tender)) && !isOpen(byId.get(b.tender))));
@@ -148,8 +154,8 @@ export function StoreProvider({ children }) {
     if (!x) return undefined;
     const works = s.bids.filter((b) => b.press === id && b.status === 'won').map((b) => byId.get(b.tender)).sort((a, b) => b.deadline.localeCompare(a.deadline));
     return {
-      ...x, types: x.types ?? [], finishes: x.finishes ?? [], machines: x.machines ?? [x.machine], checked: true, won: works.length,
-      papers: s.papers.filter((d) => d.press === id && d.status === 'ok'),
+      ...x, facts: factsFor(id), types: x.types ?? [], finishes: x.finishes ?? [], machines: x.machines ?? [x.machine], checked: true, won: works.length,
+      papers: s.papers.filter((d) => d.press === id && d.status === 'ok').map((d) => (d.account ? { ...d, account: { holder: d.account.holder, last: d.account.number.slice(-4) } } : d)),
       works: works.slice(0, 30).map((t) => ({ id: t.id, title: t.title, buyer: t.buyer, qty: t.qty, unit: t.unit, on: t.deadline })),
     };
   };
@@ -157,5 +163,5 @@ export function StoreProvider({ children }) {
   const companies = [...COMPANIES, ...OUTSIDE, ...s.added];
   const companyOf = (id) => companies.find((c) => c.id === id) ?? companies[0];
 
-  return <Ctx.Provider value={{ ...s, ...api, bids, questions, papers, checks, profileOf, loads, me, companies, companyOf, runs, pressOf, bidsOn, seesMoney, seesPictures, ownsRates }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ ...s, ...api, bids, questions, papers, checks, profileOf, loads, me, companies, companyOf, runs, pressOf: (id) => ({ ...pressOf(id), facts: factsFor(id) }), bidsOn, seesMoney, seesPictures, ownsRates }}>{children}</Ctx.Provider>;
 }

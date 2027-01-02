@@ -1,7 +1,7 @@
 // ডেমোর নমুনা ডেটা। সব কোম্পানি আর প্রেসের নাম কাল্পনিক।
 import { inDays } from '../lib/format.js';
 import { companyOf, history, sampleDesk } from './companies.js';
-import { calendarTenders, closedBids, closedTender, onlineBids, onlineTenders, samplePapers } from './online.js';
+import { calendarTenders, closedBids, closedTender, onlineBids, onlineTenders, samplePapers, sampleProofs } from './online.js';
 import { pressOf } from './presses.js';
 
 const p = (bn, en) => ({ bn, en });
@@ -78,5 +78,5 @@ const queue = [
 export const seed = ({ online = true } = {}) => {
   const past = history();
   const all = [...bids, ...(online ? [...onlineBids(), ...closedBids()] : []), ...past.bids];
-  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...(online ? [closedTender(), ...onlineTenders(), ...calendarTenders()] : []), ...past.tenders], bids: all.map((x, i) => ({ ...x, receipt: (((i + 1) * 2654435761) >>> 0).toString(16).toUpperCase().padStart(8, '0') })), questions, queue, added: [], papers: samplePapers() };
+  return { role: null, company: 'meghmala', myTier: 2, tenders: [...tenders, ...(online ? [closedTender(), ...onlineTenders(), ...calendarTenders()] : []), ...past.tenders], bids: all.map((x, i) => ({ ...x, receipt: (((i + 1) * 2654435761) >>> 0).toString(16).toUpperCase().padStart(8, '0') })), questions, queue, added: [], papers: [...sampleProofs(), ...samplePapers()] };
 };

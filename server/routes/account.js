@@ -103,10 +103,14 @@ export default async function account(app) {
     return { ok: true };
   });
 
-  app.patch('/api/press', { preHandler: only('press'), schema: { body: obj({ types: ids(JOB_TYPES), finishes: ids(FINISHES), machines: { type: 'array', maxItems: 20, items: text(200, 0) } }, ['types', 'finishes', 'machines']) } }, async (req) => {
+  app.patch('/api/press', { preHandler: only('press'), schema: { body: obj({ types: ids(JOB_TYPES), finishes: ids(FINISHES), machines: { type: 'array', maxItems: 20, items: text(200, 0) }, since: { type: 'integer', minimum: 1900, maximum: 2100 } }, ['types', 'finishes', 'machines', 'since']) } }, async (req) => {
     const b = { ...req.body, machines: req.body.machines?.map((m) => m.trim()).filter(Boolean) };
     await db.tx(async (t) => {
       await saveSkills(t, req.viewer.pressId, b);
+      if (b.since) {
+        const [ok] = await t.query('update presses set since_year = $1::int where id = $2 and $1::int <= extract(year from bd_today()) returning 1 as x', [b.since, req.viewer.pressId]);
+        if (!ok) throw new Oops(400, 'bad_year');
+      }
       await audit(t, req.viewer.userId, 'press.update', 'press', req.viewer.pressId, b);
     });
     return me(db, req.viewer);

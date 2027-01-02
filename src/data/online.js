@@ -59,5 +59,20 @@ const YEAR = new Date().getFullYear();
 export const samplePapers = () => [...PRESSES, ...CROWD].flatMap((x, i) => [
   ['trade', `SAMPLE-T${100 + i}`, inDays(60 + ((i * 41) % 300))], ['tin', `SAMPLE-N${100 + i}`, null], ['bin', `SAMPLE-B${100 + i}`, null],
   ...(i % 3 === 2 ? [] : [['fire', `SAMPLE-F${100 + i}`, inDays(30 + ((i * 53) % 320))]]),
-  ...(i % 4 === 0 ? [['work', `${(3 + (i % 5)) * 10000} calendars for a bank, ${YEAR - 1}`, null]] : []),
-].map(([kind, detail, expires], n) => ({ id: i * 10 + n + 1, press: x.id, kind, detail, expires, status: 'ok', file: false })));
+  ...(i % 4 === 0 ? [['work', `${(3 + (i % 5)) * 10000} calendars for a bank, ${YEAR - 1}`, null, { work: { client: 'Sample Bank', year: YEAR - 1, amount: (3 + (i % 5)) * 10000 * 42 } }]] : []),
+].map(([kind, detail, expires, more], n) => ({ id: i * 20 + n + 1, press: x.id, kind, detail, expires, status: 'ok', file: false, ...more })));
+
+// স্ট্যান্ডার্ড হিসাবের নমুনা: বাকি কাগজ, আগের ওয়ার্ক অর্ডার আর ব্যাংক অ্যাকাউন্ট। নম্বরগুলো বানানো।
+const PAST = [['400000 biscuit boxes', 'Sample Foods'], ['90000 textbooks', 'Sample Publishers'], ['250000 medicine boxes', 'Sample Pharma'], ['60000 diaries', 'Sample Insurance']];
+const SIZE = { 1: 450000, 2: 1900000, 3: 9500000 };
+export const sampleProofs = () => [...PRESSES, ...CROWD].flatMap((x, i) => {
+  const job = (n, year, part) => {
+    const [what, client] = PAST[(i + n) % 4];
+    return ['work', what, { work: { client, year, amount: Math.round((SIZE[x.tier] * part * (1 + (i % 7) / 4)) / 10000) * 10000 } }];
+  };
+  return [
+    ['vat', `SAMPLE-V${100 + i}`], ...(i % 4 === 1 ? [] : [['bgpress', `SAMPLE-G${100 + i}`]]),
+    ...(i % 5 === 3 ? [] : [['bank', 'Sample Bank, Motijheel', { account: { holder: x.name.en, number: `0000${String(100000000 + i * 7919)}` } }]]),
+    ...(i % 6 === 4 ? [] : [job(0, YEAR - 1 - (i % 2), 1), job(1, YEAR - 4 - (i % 6), 0.5)]),
+  ].map(([kind, detail, more], n) => ({ id: i * 20 + n + 11, press: x.id, kind, detail, expires: null, status: 'ok', file: false, ...more }));
+});

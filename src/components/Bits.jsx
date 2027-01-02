@@ -3,6 +3,7 @@ import { TIERS } from '../data/tiers';
 import { docOf } from '../data/options';
 import { useLang } from '../i18n/Lang';
 import { daysLeft } from '../lib/format';
+import { standardOf } from '../lib/standard';
 
 export const TILT = [-1.2, 0.9, -0.7, 1.4, -1.6, 0.6];
 
@@ -21,6 +22,13 @@ const TIER = { 1: 'bg-white text-ink ring-2 ring-ink ring-inset', 2: 'bg-accent-
 export function TierTag({ level }) {
   const { L } = useLang();
   return <span className={`tag ${TIER[level]}`}>{L(TIERS[level - 1].name)}</span>;
+}
+
+// কাগজ আর আগের কাজ থেকে হিসাব করা স্ট্যান্ডার্ড
+export function StandardTag({ facts }) {
+  const { tx } = useLang();
+  const { grade } = standardOf(facts);
+  return <span className={`tag ${grade === 'A' ? 'bg-ink text-paper' : 'bg-white text-ink ring-2 ring-ink ring-inset'}`}>{grade ? tx(`স্ট্যান্ডার্ড ${grade}`, `Standard ${grade}`) : tx('স্ট্যান্ডার্ড হয়নি', 'No standard yet')}</span>;
 }
 
 const BID = {
@@ -50,11 +58,13 @@ export function PaperStatus({ d }) {
 
 // একটা কাগজের নাম, নম্বর, মেয়াদ আর ফাইল
 export function PaperLine({ d }) {
-  const { tx, L, date } = useLang();
+  const { tx, L, date, lakh } = useLang();
   return (
     <div className="min-w-0">
       <p className="text-lg font-bold">{L(docOf(d.kind))}</p>
       <p className="break-words">{d.detail}</p>
+      {d.work && <p>{d.work.client}, {d.work.year}, <span className="font-bold">{lakh(d.work.amount)}</span></p>}
+      {d.account && <p className="break-words">{d.account.holder}, {d.account.number ?? tx(`শেষ চার সংখ্যা ${d.account.last}`, `ending ${d.account.last}`)}</p>}
       {(d.expires || d.file) && <p className="flex flex-wrap items-center gap-x-4 text-sm">{d.expires && <span className="text-muted">{tx(`মেয়াদ ${date(d.expires)}`, `Valid until ${date(d.expires)}`)}</span>}{d.file && <a className="link py-2" href={`/api/papers/${d.id}/file`} target="_blank" rel="noopener noreferrer">{tx('কাগজটা খুলুন', 'Open the paper')}</a>}</p>}
     </div>
   );

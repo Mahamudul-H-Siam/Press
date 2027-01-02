@@ -14,7 +14,7 @@ const parse = (iso) => {
 };
 export const daysLeft = (iso) => Math.round((parse(iso) - startOfDay(new Date())) / DAY);
 
-const latin = (s) => String(s).replace(/[০-৯]/g, (c) => '০১২৩৪৫৬৭৮৯'.indexOf(c));
+export const latin = (s) => String(s).replace(/[০-৯]/g, (c) => '০১২৩৪৫৬৭৮৯'.indexOf(c));
 // ইংরেজি বা বাংলা, দুই রকম সংখ্যাই ইনপুটে নেওয়া যায়।
 export const num = (s) => {
   const v = parseFloat(latin(s).replace(/[^\d.]/g, ''));
